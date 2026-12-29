@@ -1,0 +1,6 @@
+dist/
+testes/dist/
+testes/dados-teste/
+testes/capturas/
+__pycache__/
+*.zip
