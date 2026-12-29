@@ -27,7 +27,7 @@ function linhaItem(i) {
   const caixa = el('input', { type: 'checkbox', id: idc, onchange: e => marcar(i.id, e.target.checked) });
   caixa.checked = feito;
   return el('li', { class: 'item' + (feito ? ' feito' : ''), 'data-id': i.id }, caixa,
-    el('label', { for: idc }, el('span', { class: 'nome' }, i.nome), selos(i)),
+    el('label', { for: idc }, el('span', { class: 'nome' }, (pontoAberto || prefs.filtros.grupo === 'regiao') && desenho(i.categoria), i.nome), selos(i)),
     el('div', { class: 'acoes' },
       i.temPino && el('button', { type: 'button', 'aria-label': `Ver no mapa: ${i.nome}`, onclick: () => verNoMapa(i) }, 'Ver no mapa'),
       i.categoria !== CAT_MEUS && el('a', { href: linkComoPegar(i), target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Como pegar: ${i.nome} (abre o Google)` }, 'Como pegar'),
@@ -36,7 +36,7 @@ function linhaItem(i) {
 
 function montarLinhas() {
   linhas = [];
-  const grupo = (titulo, l) => { if (l.length) { linhas.push({ titulo, itens: l }); for (const i of l) linhas.push(i); } };
+  const grupo = (titulo, l, icone) => { if (l.length) { linhas.push({ titulo, itens: l, icone }); for (const i of l) linhas.push(i); } };
   if (pontoAberto) {
     const todos = pontoAberto.flatMap(k => pontos.has(k) ? pontos.get(k).itens : []);
     const dentro = todos.filter(i => passaFiltros(i, true)), fora = todos.filter(i => !passaFiltros(i, true));
@@ -47,7 +47,7 @@ function montarLinhas() {
   const porGrupo = new Map(), f = prefs.filtros, chave = f.grupo === 'regiao' ? i => i.regiaoNome : i => i.categoria;
   for (const k of f.grupo === 'regiao' ? ordemRegiao : ordemCategoria) porGrupo.set(k, []);
   for (const i of itens) if (passaFiltros(i)) { const k = chave(i); if (!porGrupo.has(k)) porGrupo.set(k, []); porGrupo.get(k).push(i); }
-  for (const [k, l] of porGrupo) grupo(f.grupo === 'regiao' ? k : nomeCategoria(k), l);
+  for (const [k, l] of porGrupo) f.grupo === 'regiao' ? grupo(k, l) : grupo(nomeCategoria(k), l, k);
 }
 function mostrarMais(n = LOTE) {
   const alvo = Math.min(linhas.length, mostradas + n);
@@ -57,7 +57,7 @@ function mostrarMais(n = LOTE) {
       grupoAtual = el('ul');
       const cont = el('span');
       l.contador = cont; contarGrupo(l);
-      $('linhas').append(el('section', { class: 'grupo' }, el('h3', { 'aria-level': 2 }, l.titulo, cont), grupoAtual));
+      $('linhas').append(el('section', { class: 'grupo' }, el('h3', { 'aria-level': 2 }, el('b', {}, l.icone && desenho(l.icone), l.titulo), cont), grupoAtual));
     } else grupoAtual.append(linhaItem(l));
   }
 }
@@ -131,16 +131,12 @@ function escolherCategorias(cats, ligar) {
   prefs.filtros.categorias = ordemCategoria.every(c => nova.includes(c)) ? [] : ordemCategoria.filter(c => nova.includes(c));
   filtrosMudaram();
 }
-function desenho(id) {
-  const s = icone(''), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', GLIFOS[id] || GLIFOS.itens); s.replaceChildren(p); return s;
-}
 function montarCategorias() {
   $('grupos').append(el('button', { type: 'button', id: 'g-tudo', onclick: () => { prefs.filtros.categorias = []; filtrosMudaram(); } }, 'Tudo'),
-    ...GRUPOS.map(g => el('button', { type: 'button', id: 'g-' + g.id, onclick: () => escolherCategorias(g.cats, !inteiro(g)) }, desenho(g.id), g.nome)));
+    ...GRUPOS.map(g => el('button', { type: 'button', id: 'g-' + g.id, onclick: () => escolherCategorias(g.cats, !inteiro(g)) }, desenho(ICONE_GRUPO[g.id]), g.nome)));
   $('categorias').append(...GRUPOS.filter(g => g.id !== 'meus').map(g => el('section', { 'aria-label': g.nome },
-    el('div', { class: 'cab' }, el('h3', { 'aria-level': 2 }, desenho(g.id), g.nome), g.cats.length > 1 && el('button', { type: 'button', class: 'texto', id: 'todas-' + g.id, onclick: () => escolherCategorias(g.cats, !inteiro(g)) })),
-    el('div', { class: 'opcoes-cat' }, g.cats.map(c => el('button', { type: 'button', id: 'cat-' + c, onclick: () => escolherCategorias([c], !prefs.filtros.categorias.includes(c)) }, el('span', {}, nomeCategoria(c)), el('span', { class: 'conta' })))))));
+    el('div', { class: 'cab' }, el('h3', { 'aria-level': 2 }, g.nome), g.cats.length > 1 && el('button', { type: 'button', class: 'texto', id: 'todas-' + g.id, onclick: () => escolherCategorias(g.cats, !inteiro(g)) })),
+    el('div', { class: 'opcoes-cat' }, g.cats.map(c => el('button', { type: 'button', id: 'cat-' + c, onclick: () => escolherCategorias([c], !prefs.filtros.categorias.includes(c)) }, desenho(c), el('span', { class: 'rotulo' }, nomeCategoria(c)), el('span', { class: 'conta' })))))));
 }
 function desenharCategorias() {
   const sel = prefs.filtros.categorias, n = {}, semCat = prefs.filtros.categorias;

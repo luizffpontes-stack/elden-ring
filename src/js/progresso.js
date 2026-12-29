@@ -11,15 +11,15 @@ function desenharProgresso() {
   const tabela = (cab, grupos, f) => el('table', {}, el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, cab), el('th', { scope: 'col' }, 'Base'), el('th', { scope: 'col' }, 'DLC'))),
     el('tbody', {}, grupos.map(g => {
       const l = f(g.id);
-      return l.length ? el('tr', {}, el('th', { scope: 'row' }, el('button', { type: 'button', 'aria-label': `Ver na lista: ${g.nome}`, onclick: g.abrir }, g.nome)), celula(l.filter(i => !i.dlc)), celula(l.filter(i => i.dlc))) : null;
+      return l.length ? el('tr', {}, el('th', { scope: 'row' }, el('button', { type: 'button', 'aria-label': `Ver na lista: ${g.nome}`, onclick: g.abrir }, g.icone && desenho(g.icone), g.nome)), celula(l.filter(i => !i.dlc)), celula(l.filter(i => i.dlc))) : null;
     })));
   const abrir = f => () => { prefs.filtros = { ...FILTROS_PADRAO, faltando: prefs.filtros.faltando, grupo: prefs.filtros.grupo, ...f }; trocarAba('lista'); filtrosMudaram(); };
   const contaGrupo = g => g.cats.some(c => ![CAT_GRACA, CAT_MAUSOLEU, CAT_MEUS].includes(c));
-  const cats = l => l.map(c => ({ id: c, nome: nomeCategoria(c), abrir: abrir({ categorias: [c] }) }));
+  const cats = l => l.map(c => ({ id: c, icone: c, nome: nomeCategoria(c), abrir: abrir({ categorias: [c] }) }));
   t.replaceChildren(
     el('div', { class: 'totais' }, bloco('Jogo base', base), bloco('DLC', dlc)),
     el('h2', {}, 'Resumo'),
-    tabela('Tipo', GRUPOS.filter(contaGrupo).map(g => ({ id: g.id, nome: g.nome, abrir: abrir({ categorias: g.cats }) })), id => itens.filter(i => contaTotal(i) && grupoDe[i.categoria] === id)),
+    tabela('Tipo', GRUPOS.filter(contaGrupo).map(g => ({ id: g.id, icone: ICONE_GRUPO[g.id], nome: g.nome, abrir: abrir({ categorias: g.cats }) })), id => itens.filter(i => contaTotal(i) && grupoDe[i.categoria] === id)),
     ...GRUPOS.filter(g => contaGrupo(g) && g.cats.length > 1).flatMap(g => [el('h2', {}, g.nome), tabela('Categoria', cats(g.cats), c => itens.filter(i => i.categoria === c))]),
     el('h2', {}, 'Por região'),
     tabela('Região', ordemRegiao.map(r => ({ id: r, nome: r, abrir: abrir({ regiao: r }) })), r => itens.filter(i => contaTotal(i) && i.regiaoNome === r)),

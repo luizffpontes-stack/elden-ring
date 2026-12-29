@@ -85,7 +85,7 @@ input::placeholder { color: var(--suave); opacity: 1; }
 .cab { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 8px; }
 .cab h3 { display: flex; align-items: center; gap: 8px; font: 700 19px/1.2 var(--titulo); }
 .opcoes-cat { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.opcoes-cat button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 48px; padding: 4px 12px; text-align: left; line-height: 1.15; }
+.opcoes-cat button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 48px; padding: 4px 10px; text-align: left; line-height: 1.15; }
 .opcoes-cat .conta { flex: none; font-size: 15px; font-variant-numeric: lining-nums tabular-nums; }
 .opcoes-cat [aria-pressed="false"] .conta { color: var(--suave); }
 #rodape-filtros { flex: none; padding: 8px 12px; border-top: 1px solid var(--linha); }
@@ -173,8 +173,17 @@ dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 32px);
 dialog::backdrop { background: rgba(28, 18, 10, .65); }
 dialog h2 { font: 700 22px/1.2 var(--titulo); margin-bottom: 8px; }
 dialog p, dialog li { margin-bottom: 8px; }
-.legenda li { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 8px; }
-.legenda canvas { width: 48px; height: 44px; background: #d9c393; border-radius: 8px; }
+.ico { fill: currentColor; stroke: none; width: 20px; height: 20px; }
+.item .nome .ico { width: 18px; height: 18px; margin-right: 7px; vertical-align: -3px; color: var(--suave); }
+.grupo > h3 b { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.grupo > h3 .ico { width: 18px; height: 18px; }
+tbody th .ico { width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; }
+.opcoes-cat .rotulo { flex: 1; min-width: 0; }
+dialog h3 { font: 700 18px/1.2 var(--titulo); margin: 12px 0 8px; }
+.legenda-icones { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; font-size: 15px; line-height: 1.15; }
+.legenda-icones li { display: flex; align-items: center; gap: 8px; }
+.legenda li { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; }
+.legenda canvas { width: 52px; height: 44px; background: #d9c393; border-radius: 8px; }
 
 @media (min-width: 900px) {
   #app { display: grid; grid-template: "mapa abas" auto "mapa painel" minmax(0, 1fr) / minmax(0, 1fr) 430px; }

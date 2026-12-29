@@ -18,6 +18,20 @@ let ok = 0, ruim = 0; const t = (n, c, x = '') => { c ? ok++ : ruim++; console.l
     t(`${tela}: desligar o último volta a mostrar tudo`, await total() === itens.length && await p.getAttribute('#g-tudo', 'aria-pressed') === 'true');
     const n = c => itens.filter(i => c.includes(i.categoria)).length, armas = grupos.find(g => g.id === 'armas').cats;
     await p.click('#g-chefes'); await p.click('#g-armas'); t(`${tela}: chefes e armas juntos`, await total() === n(['chefe', ...armas]), await total());
+    { // ícone e precisão de cada pino, conferidos contra a base
+      const porId = Object.fromEntries(itens.map(i => [i.id, i])), gr = Object.fromEntries(grupos.flatMap(g => g.cats.map(c => [c, g.id])));
+      const icones = await p.evaluate(() => __mapa.icones()); t(`${tela}: toda categoria tem ícone próprio`, grupos.flatMap(g => g.cats).every(c => icones.includes(c)), icones.length);
+      let visto = 0, errado = [];
+      for (const [cx, cy] of [[1970, 4600], [3900, 6900], [4400, 3500]]) {
+        await p.evaluate(([x, y]) => __mapa.centrar(x, y, .9), [cx, cy]);
+        for (const g of (await p.evaluate(() => __mapa.grupos())).filter(g => !g.varios)) {
+          const l = g.ids.map(i => porId[i]).filter(i => ['chefe', ...armas].includes(i.categoria)); if (!l.length) continue; visto++;
+          const cats = new Set(l.map(i => i.categoria)), gs = new Set(l.map(i => gr[i.categoria])), certo = l.every(i => i.precisao === 'exato') ? 'exato' : l.every(i => i.precisao === 'aproximado') ? 'aproximado' : 'perto';
+          if (g.forma !== certo || (cats.size === 1 && g.icone !== l[0].categoria) || (gs.size > 1 && g.icone !== 'misto')) errado.push(l[0].nome);
+        }
+      }
+      t(`${tela}: pino mostra ícone e precisão do que está filtrado`, visto > 20 && !errado.length, `${visto} pinos ${errado.slice(0, 3)}`);
+    }
     await p.click('#g-tudo'); await p.click('#b-filtros'); t(`${tela}: painel mostra as categorias sem rolar`, await p.locator('#cat-katana').isVisible() && (await p.locator('#cat-chefe').boundingBox()).y < 700);
     await p.waitForTimeout(300); t(`${tela}: nada sai da tela com o painel aberto`, await p.evaluate(() => document.getElementById('abas').getBoundingClientRect().bottom <= innerHeight && document.getElementById('app').scrollHeight <= document.getElementById('app').clientHeight));
     await p.click('#cat-katana'); await p.click('#cat-tali'); t(`${tela}: botão diz quantos vai mostrar`, (await p.innerText('#b-ver')).includes(String(n(['katana', 'tali']))), await p.innerText('#b-ver'));

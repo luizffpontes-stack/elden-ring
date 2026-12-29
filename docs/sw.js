@@ -1,5 +1,5 @@
 // Guarda a página para abrir sem internet. Não toca nas marcações (elas ficam no localStorage).
-// versão 26d2818c7b
+// versão bb0011960a
 const CACHE = 'mapa-elden-ring';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.add(new Request('./', { cache: 'reload' }))).then(() => self.skipWaiting()));

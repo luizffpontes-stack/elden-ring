@@ -58,3 +58,7 @@ DLC = [
  ("Charo's Hidden Grave", .3, .4, '#a5505c', [(1690,4420),(1820,4360),(1960,4400),(2100,4440),(2260,4560),(2300,4690),(2180,4740),(2020,4700),(1860,4600),(1740,4540)]),
 ]
 DLC_AGUA = [('#74918f', 26, [(2700,2960),(2740,3120),(2700,3280),(2780,3420),(2740,3560)]),('#74918f', 30, [(2290,3600),(2200,3760),(2060,3860),(1980,4020),(2010,4180),(1960,4340)]),('#4d5a50', 0, [(2560,3130),(2650,3110),(2680,3190),(2600,3220)])]
+# tipo de terreno: decide a textura pintada e a que o app desenha de perto
+BIOMA = {'Mesa-Redonda': 'pedra', 'Limgrave': 'grama', 'Weeping Peninsula': 'grama', 'Liurnia of the Lakes': 'pantano', 'Altus Plateau': 'trigo', 'Leyndell, Royal Capital': 'pedra', 'Mt. Gelmir': 'vulcao', 'Caelid': 'podre', "Greyoll's Dragonbarrow": 'podre', 'Forbidden Lands': 'neve', 'Consecrated Snowfield': 'neve', 'Mountaintops of the Giants': 'neve', "Miquella's Haligtree": 'mata', 'Crumbling Farum Azula': 'pedra',
+  'Ainsel River': 'gruta', 'Lake of Rot': 'podre', 'Siofra River': 'gruta', 'Nokron, Eternal City': 'pedra', 'Mohgwyn Palace': 'podre', 'Deeproot Depths': 'mata',
+  'Rauh Base': 'mata', 'Gravesite Plain': 'grama', 'Enir-Ilim': 'pedra', 'Scadu Altus': 'trigo', 'Scaduview': 'trigo', 'Shadow Keep': 'pedra', 'Abyssal Woods': 'mata', 'Jagged Peak': 'vulcao', 'Cerulean Coast': 'pantano', "Charo's Hidden Grave": 'podre'}

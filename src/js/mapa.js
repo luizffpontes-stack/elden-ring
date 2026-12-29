@@ -98,11 +98,13 @@ function calcularGrupos() {
   for (const g of grupos) {
     Object.assign(g, contarPontos(g.pontos));
     g.varios = g.pontos.length > 1;
-    g.forma = g.varios ? 'grupo' : g.pontos[0].forma;
-    const falta = !g.varios && g.pend === 1 && g.pontos[0].itens.find(i => !marcas.has(i.id) && (passaFiltros(i, true) || !g.pontos[0].visivel));
-    g.glifo = falta && g.forma !== 'aproximado' ? grupoDe[falta.categoria] : null;
+    g.forma = g.varios ? 'grupo' : precisaoDoPonto(g.pontos[0]);
+    if (!g.varios) { // um lugar só: o ícone diz o que há nele
+      const p = g.pontos[0], cats = [...new Set(p.itens.filter(i => !marcas.has(i.id) && (passaFiltros(i, true) || !p.visivel)).map(i => i.categoria))], gr = new Set(cats.map(c => grupoDe[c]));
+      g.icone = cats.length === 1 ? cats[0] : gr.size === 1 ? ICONE_GRUPO[[...gr][0]] : 'misto';
+    }
     const dig = String(g.pend).length;
-    g.r = g.estado === 'concluido' ? 7 : g.varios ? 9 + dig * 2 : g.pend > 1 ? 10 + dig : g.glifo ? 11 : 9;
+    g.r = g.estado === 'concluido' ? 7 : g.varios ? 9 + dig * 2 : 12;
   }
   const peso = { concluido: 0, parcial: 1, pendente: 2 };
   grupos.sort((a, b) => (a.solo ? 1 : 0) - (b.solo ? 1 : 0) || peso[a.estado] - peso[b.estado] || a.r - b.r);
@@ -117,17 +119,24 @@ function calcularGrupos() {
 }
 
 // --- desenho ---
-function forma(c, x, y, r, tipo) {
-  c.beginPath();
-  if (tipo === 'perto' || tipo === 'aproximado') { const q = r * 1.28; c.moveTo(x, y - q); c.lineTo(x + q, y); c.lineTo(x, y + q); c.lineTo(x - q, y); c.closePath(); }
-  else c.arc(x, y, r, 0, Math.PI * 2);
+// Todo pino é um medalhão redondo. A borda diz a precisão: mira = ponto exato; lisa = perto daqui; tracejada = aproximado.
+// A graça exata não torna exata a arma que está "perto" dela: a mira só vale se servir a tudo o que o pino mostra.
+function precisaoDoPonto(p) {
+  let l = p.itens.filter(i => passaFiltros(i, true)); if (!l.length) l = p.itens;
+  const falta = l.filter(i => !marcas.has(i.id)); if (falta.length) l = falta;
+  return l.every(i => i.precisao === 'exato' || i.precisao === 'meu') ? 'exato' : l.every(i => i.precisao === 'aproximado') ? 'aproximado' : 'perto';
 }
-const tracos = {};
+const forma = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); };
+function selinho(c, x, y, texto) {
+  c.font = '700 11px Roboto, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const w = Math.max(15, c.measureText(texto).width + 8); c.beginPath(); c.roundRect(x - w / 2, y - 7.5, w, 15, 7.5);
+  c.fillStyle = TINTA; c.fill(); c.strokeStyle = OURO; c.lineWidth = 1.2; c.stroke(); c.fillStyle = OURO; c.fillText(texto, x, y + .5);
+}
 function desenharPino(c, x, y, g) {
   c.lineJoin = 'round';
-  const tracejado = g.forma === 'aproximado' ? [3, 3] : [];
+  const tracejado = g.forma === 'aproximado' ? [4, 3] : [];
   if (g.estado === 'concluido') {
-    forma(c, x, y, g.r, g.forma);
+    forma(c, x, y, g.r);
     c.strokeStyle = TINTA; c.lineWidth = 4.5; c.globalAlpha = .55; c.stroke();
     c.strokeStyle = '#fff'; c.lineWidth = 1.8; c.globalAlpha = .9; c.setLineDash(tracejado); c.stroke(); c.setLineDash([]);
     c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x - .8, y + 2.4); c.lineTo(x + 3.2, y - 2.6);
@@ -135,25 +144,23 @@ function desenharPino(c, x, y, g) {
     c.globalAlpha = 1;
     return;
   }
-  if (g.varios) { forma(c, x, y, g.r + 3, g.forma); c.fillStyle = TINTA; c.fill(); c.strokeStyle = OURO; c.lineWidth = 1.5; c.stroke(); }
+  if (g.varios) { forma(c, x, y, g.r + 3); c.fillStyle = TINTA; c.fill(); c.strokeStyle = OURO; c.lineWidth = 1.5; c.stroke(); }
   if (g.estado === 'parcial') { // anel em volta: a parte branca é o que já foi pego
-    const r = g.r * (g.forma === 'exato' || g.varios ? 1 : 1.28) + (g.varios ? 6 : 5), feito = (g.total - g.pend) / g.total;
-    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.strokeStyle = TINTA; c.lineWidth = 6; c.stroke();
+    const r = g.r + (g.varios ? 6 : 4.5), feito = (g.total - g.pend) / g.total;
+    forma(c, x, y, r); c.strokeStyle = TINTA; c.lineWidth = 6; c.stroke();
     c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.08, feito)); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
   }
-  forma(c, x, y, g.r, g.forma);
-  c.fillStyle = OURO; c.fill();
-  c.strokeStyle = TINTA; c.lineWidth = 2.2; c.setLineDash(tracejado); c.stroke(); c.setLineDash([]);
-  if (g.pend > 1 || g.varios) {
-    c.fillStyle = TINTA; c.font = '700 12.5px Roboto, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(g.pend, x, y + .5);
-  } else if (g.glifo && GLIFOS[g.glifo]) {
-    const k = g.forma === 'perto' ? .62 : .66;
-    c.save(); c.translate(x - 12 * k, y - 12 * k); c.scale(k, k);
-    c.strokeStyle = TINTA; c.lineWidth = 2.3; c.lineCap = 'round'; c.stroke(tracos[g.glifo] || (tracos[g.glifo] = new Path2D(GLIFOS[g.glifo]))); c.restore();
-  } else if (g.forma === 'aproximado') {
-    c.fillStyle = TINTA; c.font = '700 12px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x, y + 1);
+  if (g.forma === 'exato') {
+    const a = g.r + (g.estado === 'parcial' ? 6 : 0), b = a + 5; c.beginPath();
+    for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x + i * a, y + j * a); c.lineTo(x + i * b, y + j * b); }
+    c.lineCap = 'round'; c.strokeStyle = TINTA; c.lineWidth = 4.2; c.stroke(); c.strokeStyle = OURO; c.lineWidth = 1.6; c.stroke(); c.lineCap = 'butt';
   }
+  forma(c, x, y, g.r); c.fillStyle = OURO; c.fill();
+  c.strokeStyle = TINTA; c.lineWidth = 2.2; c.setLineDash(tracejado); c.stroke(); c.setLineDash([]);
+  c.fillStyle = TINTA;
+  if (g.varios) { c.font = '700 12.5px Roboto, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(g.pend, x, y + .5); return; }
+  iconeNoMapa(c, g.icone, x, y, 16);
+  if (g.pend > 1) selinho(c, x + g.r * .85, y - g.r * .85, String(g.pend));
 }
 function textoComHalo(t, x, y) {
   const esc = temaEscuro(), cor = esc ? '#fbf0d0' : '#2a1a0f';
@@ -181,6 +188,7 @@ function pintarTerreno() {
   const t = cam.terreno;
   if (t && t.pronto) g.drawImage(t.img, t.x, t.y, t.largura, t.altura);
   else { g.fillStyle = '#e9d9b2'; g.fill(cam.contorno); }
+  texturizar(g, cam, s, W, H);
   g.strokeStyle = 'rgba(56,39,26,.75)'; g.lineWidth = 1.3 / s; g.stroke(cam.contorno);
   // divisa entre regiões: tracejado de carta antiga
   g.setLineDash([7 / s, 5 / s]); g.strokeStyle = 'rgba(246,235,203,.8)'; g.lineWidth = 4.5 / s; g.stroke(cam.divisas);
@@ -434,15 +442,17 @@ function medir() {
 new ResizeObserver(medir).observe($('area-mapa'));
 
 $('b-legenda').onclick = () => {
-  const amostra = g => { const c = el('canvas', { width: 144, height: 132, 'aria-hidden': 'true' }), x = c.getContext('2d'); x.scale(3, 3); desenharPino(x, 24, 22, { varios: false, r: 11, ...g }); return c; };
+  const amostra = g => { const c = el('canvas', { width: 156, height: 132, 'aria-hidden': 'true' }), x = c.getContext('2d'); x.scale(3, 3); desenharPino(x, 26, 23, { varios: false, r: 12, icone: 'chefe', estado: 'pendente', pend: 1, total: 1, ...g }); return c; };
   const linha = (g, t) => el('li', {}, amostra(g), el('span', {}, t));
   dialogo('Legenda do mapa', [el('ul', { class: 'legenda' },
-    linha({ forma: 'exato', estado: 'pendente', pend: 1, total: 1, r: 8 }, 'Círculo: há algo exatamente neste ponto.'),
-    linha({ forma: 'perto', estado: 'pendente', pend: 1, total: 1, r: 8 }, 'Losango: o ponto é a referência mais próxima; o item fica perto daqui.'),
-    linha({ forma: 'aproximado', estado: 'pendente', pend: 1, total: 1, r: 8 }, 'Losango tracejado com “?”: local aproximado, confira em “Como pegar”.'),
-    linha({ forma: 'exato', estado: 'pendente', pend: 5, total: 5 }, 'Número: quantos faltam ali.'),
-    linha({ forma: 'exato', estado: 'parcial', pend: 2, total: 5 }, 'Anel branco: parte já foi pega.'),
-    linha({ forma: 'exato', estado: 'concluido', pend: 0, total: 5, r: 7 }, 'Vazado com visto: tudo pego.'),
-    linha({ forma: 'grupo', varios: true, estado: 'pendente', pend: 24, total: 24, r: 14 }, 'Borda dupla: vários pontos juntos. Toque para aproximar.'))],
+    linha({ forma: 'exato' }, 'Com mira: está exatamente neste ponto.'),
+    linha({ forma: 'perto' }, 'Borda lisa: fica perto daqui. O pino marca a graça ou masmorra mais próxima.'),
+    linha({ forma: 'aproximado' }, 'Borda tracejada: local aproximado, confira em “Como pegar”.'),
+    linha({ forma: 'perto', icone: 'espada', pend: 3, total: 3 }, 'Número no canto: quantos faltam neste lugar.'),
+    linha({ forma: 'perto', icone: 'espada', estado: 'parcial', pend: 2, total: 5 }, 'Anel branco: parte já foi pega.'),
+    linha({ forma: 'exato', estado: 'concluido', pend: 0, r: 7 }, 'Vazado com visto: tudo pego.'),
+    linha({ forma: 'grupo', varios: true, pend: 24, total: 24, r: 13 }, 'Só número: vários lugares juntos. Toque para aproximar.')),
+    el('h3', { 'aria-level': 3 }, 'Ícones'),
+    el('ul', { class: 'legenda-icones' }, [...ordemCategoria, 'misto'].map(c => el('li', {}, desenho(c), c === 'misto' ? 'Tipos diferentes juntos' : nomeCategoria(c))))],
   [{ texto: 'Fechar', classe: 'forte' }]);
 };

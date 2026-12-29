@@ -2,18 +2,6 @@ const { graca: CAT_GRACA, mausoleu: CAT_MAUSOLEU, chefe: CAT_CHEFE } = BASE.pape
 const CAT_MEUS = '__meus';
 const SEM_REGIAO = 'Sem região';
 const nomeCategoria = c => c === CAT_MEUS ? 'Meus itens' : BASE.categorias[c];
-// Ícones próprios, em grade de 24: servem ao botão do filtro e ao pino no mapa.
-const GLIFOS = {
-  chefes: 'M12 3a8 8 0 0 0-8 8c0 3 1.500 4.600 3 5.600V20h10v-3.400c1.500-1 3-2.600 3-5.600a8 8 0 0 0-8-8zM9 11v1M15 11v1M12 20v-3',
-  armas: 'M20 4h-4L7.500 12.500l4 4L20 8zM5 12l7 7M4 20l4.500-4.500',
-  itens: 'M12 9a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 3h6l1.500 3L12 9 7.500 6z',
-  armaduras: 'M8 4L4 6l1 6 2 1v7h10v-7l2-1 1-6-4-2c-1 2.500-7 2.500-8 0z',
-  magias: 'M12 3c.8 5.500 3.500 8.200 9 9-5.500.8-8.200 3.500-9 9-.8-5.500-3.500-8.200-9-9 5.500-.8 8.200-3.500 9-9z',
-  melhorias: 'M12 21c-6-2-7-8-7-8 5 0 7 3 7 8zM12 21c6-2 7-8 7-8-5 0-7 3-7 8zM12 12V3M8.500 6.500L12 3l3.500 3.500',
-  quests: 'M4 5h16v11h-8l-4 4v-4H4zM12 8v3M12 13v.300',
-  locais: 'M12 3v18M12 9C8.500 8.500 7 6 7 4M12 9c3.500-.5 5-3 5-5M12 16c-5-.5-7-4-7-6M12 16c5-.5 7-4 7-6',
-  meus: 'M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 8v3',
-};
 
 // --- terreno pintado em pergaminho (imagem própria, embutida no arquivo) ---
 function carregarTerreno(t) {
@@ -36,7 +24,7 @@ const camadas = {};
     const b = p.getBBox();
     camadas[c] = {
       contorno: new Path2D(m.contorno),
-      regioes: m.regioes.map(r => ({ nome: r.nome, x: r.x, y: r.y, path: new Path2D(r.path) })),
+      regioes: m.regioes.map(r => ({ nome: r.nome, bioma: r.bioma, x: r.x, y: r.y, path: new Path2D(r.path) })),
       limites: { x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height },
       divisas: new Path2D(m.divisas || ''), terreno: m.terreno ? carregarTerreno(m.terreno) : null,
     };

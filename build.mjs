@@ -74,7 +74,7 @@ for (const c of CAMADAS) {
 
 // --- montagem ---
 const src = f => fs.readFileSync(path.join(raiz, 'src', f), 'utf8');
-const ORDEM = ['base', 'armazenamento', 'dados', 'mapa', 'lista', 'progresso', 'meus', 'ajustes', 'inicio', 'nuvem'];
+const ORDEM = ['base', 'armazenamento', 'icones', 'dados', 'texturas', 'mapa', 'lista', 'progresso', 'meus', 'ajustes', 'inicio', 'nuvem'];
 const json = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 const js = `(() => {\n'use strict';\nconst BASE = ${json({ itens, categorias: mapa.categorias, mapa: mapa.mapa, papeis, grupos: mapa.grupos || [], licenca, teste })};\n${ORDEM.map(f => `// ===== ${f}.js =====\n${src(`js/${f}.js`)}`).join('\n')}\n})();`;
 if (/<\/script/i.test(js)) parar('o código contém "</script".');
