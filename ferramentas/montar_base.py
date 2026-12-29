@@ -54,7 +54,7 @@ def lugar(txt): # só aceita nome de lugar escrito no texto e único no mapa; ve
 def perto(p): return min((g for g in gracas if g[1][0] == p[0]), key=lambda g: math.hypot(g[1][1]-p[1], g[1][2]-p[2]))[0]
 
 # --- game-checklists.com: graça mais próxima de cada item ---
-ERRO = {'Table of Lost Grace': 'Roundtable Hold', 'Beastial Sanctum': 'Bestial Sanctum', 'Erdtree Santuary': 'Erdtree Sanctuary', 'Audience Pahtway': 'Audience Pathway', 'Leydell, Capital of Ash': 'Leyndell, Capital of Ash', "Spiritcaller's Cave": 'Spiritcaller Cave', 'Behind the Manor': 'Behind Caria Manor', 'Bridge Leading to Village': 'Bridge Leading to the Village', 'Outer Wall Battlegrounds': 'Outer Wall Battleground', 'Western Capital Rampart': 'West Capital Rampart', 'Carian Study Hall': 'Study Hall Entrance', 'Stranded Graveyard': 'Cave of Knowledge'} # grafias do site
+ERRO = {'Saintsbrige': 'Saintsbridge', 'Fort Haigth West': 'Fort Haight West', 'Smouldering Church': 'Smoldering Church', 'Lake Agheel North': 'Agheel Lake North', 'Tree-Path Cross': 'Three-Path Cross', 'Mausoleum Compoound': 'Mausoleum Compound', 'Table of Lost Grace': 'Roundtable Hold', 'Beastial Sanctum': 'Bestial Sanctum', 'Erdtree Santuary': 'Erdtree Sanctuary', 'Audience Pahtway': 'Audience Pathway', 'Leydell, Capital of Ash': 'Leyndell, Capital of Ash', "Spiritcaller's Cave": 'Spiritcaller Cave', 'Behind the Manor': 'Behind Caria Manor', 'Bridge Leading to Village': 'Bridge Leading to the Village', 'Outer Wall Battlegrounds': 'Outer Wall Battleground', 'Western Capital Rampart': 'West Capital Rampart', 'Carian Study Hall': 'Study Hall Entrance', 'Stranded Graveyard': 'Cave of Knowledge'} # grafias do site
 SITE = {'Stormhill': 'Limgrave', 'Stormveil Castle': 'Limgrave', 'Dragonbarrow': "Greyoll's Dragonbarrow", 'Raya Lucaria Academy': 'Liurnia of the Lakes', 'Volcano Manor': 'Mt. Gelmir', 'Leyndell': 'Leyndell, Royal Capital', 'Ancient Ruins': 'Rauh Base', "Recluses' River": 'Scadu Altus', 'Roundtable Hold': 'Mesa-Redonda', 'Aqueduct-Facing Cliffs': 'Siofra River'}
 semlugar = collections.Counter()
 def do_site(x): # (nome do local, ponto ou None, região)
@@ -193,11 +193,31 @@ for n in ('Elden Lord', 'Age of the Stars', 'Lord of Frenzied Flame', 'Great Run
     x = porsite.get('final|'+norm(n)); loc, p, rg = do_site(x) if x else (None, None, None); add('final', n, loc, p, 'ponto_mais_proximo', rg, trofeu=True)
 add('final', 'Roundtable Hold', 'Roundtable Hold', lugares['roundtable-hold'][0][1], 'exato', trofeu=True)
 
+# --- armas, escudos, cookbooks, gestos e quests: região e graça vêm do site ---
+ARMAS = {'adaga': ('w-daggers', 'Adagas'), 'espada': ('w-swords', 'Espadas retas e estocadas'), 'espadao': ('w-greatswords', 'Espadões'), 'curva': ('w-curved-weapons', 'Lâminas curvas'), 'katana': ('x-katanas', 'Katanas'), 'machado': ('w-axes', 'Machados'), 'martelo': ('w-hammers', 'Martelos e manguais'), 'lanca': ('w-spears', 'Lanças e alabardas'), 'colossal': ('w-colossal-weapons', 'Armas colossais'), 'especial': ('w-special-weapons', 'Chicotes, garras e punhos'), 'arco': ('x-ranged-weapons', 'Arcos e bestas'), 'cajado': ('w-staves', 'Cajados'), 'selo': ('x-sacred-seals', 'Selos sagrados'), 'escudo': ('x-shields', 'Escudos'), 'tocha': ('x-torches', 'Tochas')}
+OUTROS = {'cookbook': ('x-cookbooks', 'Cookbooks'), 'gesto': ('x-gestures', 'Gestos'), 'quest': ('quests', 'Quests de personagens')}
+jalend = {norm(i['nome']) for i in itens if i['categoria'] == 'lendaria'} # estas já têm categoria própria
+for cat, (pag, _) in {**ARMAS, **OUTROS}.items():
+    for x in GC.get(pag, []):
+        if norm(limpo(x['n'])) in jalend: continue
+        loc, p, rg = do_site(x); add(cat, limpo(x['n']), loc, p, 'ponto_mais_proximo', rg, ehdlc(x, p) or any('DLC' in t for t in x['tipo']), False, x['perd'])
+# armadura: só vira pino se o texto da fonte cita um único lugar (ou um único chefe), e sempre como aproximado
+chefeid = {x['id']: x for x in GC.get('bosses', [])}
+for x in GC.get('x-armor-sets', []):
+    g, b = x['cita']['gracas'], x['cita']['chefes']; loc = p = rg = None
+    if len(g) == 1 and not b: loc, p, _ = do_site(dict(m={'Site of Grace': [g[0][1]], 'Region': ['']}))
+    elif len(b) == 1 and not g and b[0][0] in chefeid: loc, p, rg = do_site(chefeid[b[0][0]])
+    add('armadura', limpo(x['n']), loc if p else None, p, 'aproximado', rg, '(DLC)' in x['n'] or bool(p and p[0] == 'dlc'), False, x['perd'])
+
+GRUPOS = [dict(id='chefes', nome='Chefes', cats=['chefe']), dict(id='armas', nome='Armas', cats=['lendaria', *ARMAS]), dict(id='itens', nome='Itens', cats=['tali', 'cristal', 'cookbook', 'gesto', 'pintura']),
+  dict(id='armaduras', nome='Armaduras', cats=['armadura']), dict(id='magias', nome='Magias e cinzas', cats=['feit', 'enc', 'cinzag', 'cinzae']), dict(id='melhorias', nome='Melhorias', cats=['semente', 'lagrima', 'scadu', 'rever', 'memoria']),
+  dict(id='quests', nome='Quests', cats=['quest', 'final']), dict(id='locais', nome='Graças', cats=['graca', 'mausoleu'])]
 CATS = {'graca': 'Locais de Graça', 'chefe': 'Chefes', 'tali': 'Talismãs', 'enc': 'Encantamentos', 'feit': 'Feitiços', 'cinzag': 'Cinzas de guerra', 'cinzae': 'Cinzas espirituais', 'cristal': 'Lágrimas de cristal', 'semente': 'Sementes douradas', 'lagrima': 'Lágrimas sagradas', 'scadu': 'Fragmentos de Scadutree', 'rever': 'Cinzas reverenciadas', 'memoria': 'Pedras da memória', 'lendaria': 'Armas lendárias', 'pintura': 'Pinturas', 'mausoleu': 'Mausoléus e caixões', 'final': 'Finais e marcos'}
+CATS.update({k: v[1] for k, v in {**ARMAS, **OUTROS}.items()}, armadura='Conjuntos de armadura')
 for i in itens: i.pop('_g', None)
 print('graças do site sem coordenada:', dict(semlugar))
 os.makedirs(OUT, exist_ok=True)
-json.dump(itens, open(f'{OUT}/itens.json', 'w'), ensure_ascii=False, indent=0); json.dump(dict(categorias=CATS, mapa=mapa), open(f'{OUT}/mapa.json', 'w'), ensure_ascii=False)
+json.dump(itens, open(f'{OUT}/itens.json', 'w'), ensure_ascii=False, indent=0); json.dump(dict(categorias=CATS, grupos=GRUPOS, mapa=mapa), open(f'{OUT}/mapa.json', 'w'), ensure_ascii=False)
 for c in mapa.values(): open(f'{OUT}/{c["terreno"]["arquivo"]}', 'wb').write(open(f'{MP}/{c["terreno"]["arquivo"]}', 'rb').read())
 r = collections.defaultdict(collections.Counter)
 for i in itens: r[CATS[i['categoria']]][i['precisao']] += 1

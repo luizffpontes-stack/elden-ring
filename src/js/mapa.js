@@ -99,8 +99,10 @@ function calcularGrupos() {
     Object.assign(g, contarPontos(g.pontos));
     g.varios = g.pontos.length > 1;
     g.forma = g.varios ? 'grupo' : g.pontos[0].forma;
+    const falta = !g.varios && g.pend === 1 && g.pontos[0].itens.find(i => !marcas.has(i.id) && (passaFiltros(i, true) || !g.pontos[0].visivel));
+    g.glifo = falta && g.forma !== 'aproximado' ? grupoDe[falta.categoria] : null;
     const dig = String(g.pend).length;
-    g.r = g.estado === 'concluido' ? 7 : g.varios ? 9 + dig * 2 : g.pend > 1 ? 10 + dig : 8;
+    g.r = g.estado === 'concluido' ? 7 : g.varios ? 9 + dig * 2 : g.pend > 1 ? 10 + dig : g.glifo ? 11 : 9;
   }
   const peso = { concluido: 0, parcial: 1, pendente: 2 };
   grupos.sort((a, b) => (a.solo ? 1 : 0) - (b.solo ? 1 : 0) || peso[a.estado] - peso[b.estado] || a.r - b.r);
@@ -120,6 +122,7 @@ function forma(c, x, y, r, tipo) {
   if (tipo === 'perto' || tipo === 'aproximado') { const q = r * 1.28; c.moveTo(x, y - q); c.lineTo(x + q, y); c.lineTo(x, y + q); c.lineTo(x - q, y); c.closePath(); }
   else c.arc(x, y, r, 0, Math.PI * 2);
 }
+const tracos = {};
 function desenharPino(c, x, y, g) {
   c.lineJoin = 'round';
   const tracejado = g.forma === 'aproximado' ? [3, 3] : [];
@@ -144,6 +147,10 @@ function desenharPino(c, x, y, g) {
   if (g.pend > 1 || g.varios) {
     c.fillStyle = TINTA; c.font = '700 12.5px Roboto, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(g.pend, x, y + .5);
+  } else if (g.glifo && GLIFOS[g.glifo]) {
+    const k = g.forma === 'perto' ? .62 : .66;
+    c.save(); c.translate(x - 12 * k, y - 12 * k); c.scale(k, k);
+    c.strokeStyle = TINTA; c.lineWidth = 2.3; c.lineCap = 'round'; c.stroke(tracos[g.glifo] || (tracos[g.glifo] = new Path2D(GLIFOS[g.glifo]))); c.restore();
   } else if (g.forma === 'aproximado') {
     c.fillStyle = TINTA; c.font = '700 12px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x, y + 1);
   }

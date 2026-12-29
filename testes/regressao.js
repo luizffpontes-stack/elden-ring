@@ -36,7 +36,7 @@ const t = (n, c, x = '') => { c ? ok++ : ruim++; console.log(c ? 'PASSOU ' : 'FA
   const busca = async q => { await p.fill('#busca', q); await p.waitForTimeout(250); return p.locator('#linhas .item .nome').allTextContents(); };
   t('busca sem apóstrofo', (await busca('lords heal')).includes("Lord's Heal") && (await busca('millicents')).length > 0);
   t('busca com apóstrofo reto ou curvo', (await busca("lord's heal")).includes("Lord's Heal") && (await busca('lord’s heal')).includes("Lord's Heal"));
-  t('busca por região', (await busca('caelid')).length > 40, (await busca('caelid')).length);
+await busca('caelid'); t('busca por região', +(await p.innerText('#resumo')).split(' de ')[1] > 40, await p.innerText('#resumo'));
   await busca(''); await p.click('#b-filtros'); await p.click('#f-perdivel'); await p.waitForTimeout(200);
   const nota = await p.innerText('#nota-lista'); t('aviso de perdível cita quests e lembranças', /quest/i.test(nota) && /lembran/i.test(nota) && !/quase todos ficam em Leyndell/i.test(nota));
   await p.goto(u + 'outra.html'); await p.waitForTimeout(400); erro = 503;

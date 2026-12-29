@@ -14,11 +14,13 @@ function desenharProgresso() {
       return l.length ? el('tr', {}, el('th', { scope: 'row' }, el('button', { type: 'button', 'aria-label': `Ver na lista: ${g.nome}`, onclick: g.abrir }, g.nome)), celula(l.filter(i => !i.dlc)), celula(l.filter(i => i.dlc))) : null;
     })));
   const abrir = f => () => { prefs.filtros = { ...FILTROS_PADRAO, faltando: prefs.filtros.faltando, grupo: prefs.filtros.grupo, ...f }; trocarAba('lista'); filtrosMudaram(); };
-  const cats = l => l.map(c => ({ id: c, nome: nomeCategoria(c), abrir: abrir({ categoria: c }) }));
+  const contaGrupo = g => g.cats.some(c => ![CAT_GRACA, CAT_MAUSOLEU, CAT_MEUS].includes(c));
+  const cats = l => l.map(c => ({ id: c, nome: nomeCategoria(c), abrir: abrir({ categorias: [c] }) }));
   t.replaceChildren(
     el('div', { class: 'totais' }, bloco('Jogo base', base), bloco('DLC', dlc)),
-    el('h2', {}, 'Por categoria'),
-    tabela('Categoria', cats(ordemCategoria.filter(c => ![CAT_GRACA, CAT_MAUSOLEU, CAT_MEUS].includes(c))), c => itens.filter(i => i.categoria === c)),
+    el('h2', {}, 'Resumo'),
+    tabela('Tipo', GRUPOS.filter(contaGrupo).map(g => ({ id: g.id, nome: g.nome, abrir: abrir({ categorias: g.cats }) })), id => itens.filter(i => contaTotal(i) && grupoDe[i.categoria] === id)),
+    ...GRUPOS.filter(g => contaGrupo(g) && g.cats.length > 1).flatMap(g => [el('h2', {}, g.nome), tabela('Categoria', cats(g.cats), c => itens.filter(i => i.categoria === c))]),
     el('h2', {}, 'Por região'),
     tabela('Região', ordemRegiao.map(r => ({ id: r, nome: r, abrir: abrir({ regiao: r }) })), r => itens.filter(i => contaTotal(i) && i.regiaoNome === r)),
     el('h2', {}, 'Fora do total'),

@@ -34,7 +34,7 @@ function desenharMeus() {
   const t = $('tela-meus');
   if (!rascunho) {
     t.replaceChildren(el('h2', {}, 'Meus itens'),
-      el('p', {}, 'Armas comuns, armaduras, cookbooks e gestos não vêm na base. Cadastre aqui os que você quer acompanhar.'),
+      el('p', {}, 'Falta algo na lista, como um material, um mercador ou uma peça avulsa? Cadastre aqui e escolha o ponto no mapa.'),
       el('div', { class: 'botoes' }, el('button', { type: 'button', class: 'forte', id: 'b-novo', onclick: () => { rascunho = { nome: '', categoria: CATEGORIAS_MEUS[0], camada: null, x: null, y: null }; desenharMeus(); $('m-nome').focus(); } }, 'Cadastrar item')),
       el('ul', {}, meus.map(m => {
         const li = linhaItem(porId.get(m.id));

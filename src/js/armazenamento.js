@@ -9,7 +9,7 @@ const NUVEM = !!(window.claude && typeof window.claude.use === 'function'); // a
 
 const CATEGORIAS_MEUS = ['Arma', 'Armadura', 'Cookbook', 'Gesto', 'Outro'];
 const CAMADAS = { superficie: 'Superfície', subterraneo: 'Subterrâneo', dlc: 'DLC' };
-const FILTROS_PADRAO = { busca: '', categoria: '', regiao: '', dlc: 'todos', grupo: 'categoria', faltando: false, trofeu: false, perdivel: false };
+const FILTROS_PADRAO = { busca: '', categorias: [], regiao: '', dlc: 'todos', grupo: 'categoria', faltando: false, trofeu: false, perdivel: false };
 
 function prefsValidas(p) {
   p = p && typeof p === 'object' ? p : {};
@@ -27,7 +27,8 @@ function prefsValidas(p) {
     vistas,
     filtros: {
       busca: typeof f.busca === 'string' ? f.busca.slice(0, 100) : '',
-      categoria: typeof f.categoria === 'string' ? f.categoria : '', regiao: typeof f.regiao === 'string' ? f.regiao : '',
+      categorias: Array.isArray(f.categorias) ? f.categorias.filter(c => typeof c === 'string') : typeof f.categoria === 'string' && f.categoria ? [f.categoria] : [], // antes era uma só
+      regiao: typeof f.regiao === 'string' ? f.regiao : '',
       dlc: um(f.dlc, ['todos', 'base', 'dlc'], 'todos'), grupo: um(f.grupo, ['categoria', 'regiao'], 'categoria'),
       faltando: f.faltando === true, trofeu: f.trofeu === true, perdivel: f.perdivel === true,
     },

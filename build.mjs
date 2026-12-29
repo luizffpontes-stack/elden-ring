@@ -49,18 +49,15 @@ const achar = (re, oque) => {
 };
 const papeis = { graca: achar(/gra[çc]a/i, 'Locais de Graça'), mausoleu: achar(/mausol/i, 'mausoléus'), chefe: achar(/chefe/i, 'chefes') };
 
+for (const g of mapa.grupos || []) for (const c of g.cats) if (!mapa.categorias[c]) parar(`grupo "${g.id}" cita a categoria desconhecida "${c}".`);
 const contar = f => itens.reduce((o, i) => { const k = f(i); o[k] = (o[k] || 0) + 1; return o; }, {});
 const porCat = contar(i => i.categoria), porPrec = contar(i => i.precisao);
 console.log(`${itens.length} itens, ${vistos.size} id únicos`);
 for (const [k, n] of Object.entries(porCat).sort((a, b) => b[1] - a[1])) console.log(`  ${String(n).padStart(4)}  ${mapa.categorias[k]}`);
 console.log('precisão:', porPrec);
 const conferir = (nome, tem, quer) => { if (tem !== quer) console.warn(`AVISO: ${nome}: o texto da tarefa dizia ${quer}, o arquivo traz ${tem}. Vale o arquivo.`); };
-conferir('total', itens.length, 1339);
 conferir('chefes', porCat[papeis.chefe] || 0, 207);
 conferir('Locais de Graça', porCat[papeis.graca] || 0, 350);
-conferir('perdíveis', itens.filter(i => i.perdivel).length, 16);
-Object.entries({ exato: 518, ponto_mais_proximo: 790, aproximado: 16, sem_ponto: 15 }).forEach(([k, n]) => conferir('precisão ' + k, porPrec[k] || 0, n));
-[350, 207, 154, 129, 115, 84, 84, 50, 45, 40, 25, 12, 10, 10, 9, 8, 7].join() !== Object.values(porCat).sort((a, b) => b - a).join() && console.warn('AVISO: as quantidades por categoria não são as do texto da tarefa. Vale o arquivo.');
 // coordenada absurda (o app não desenha o pino, mas mantém o item na lista)
 for (const c of CAMADAS) {
   const l = itens.filter(i => i.camada === c && i.x !== null), med = k => l.map(i => i[k]).sort((a, b) => a - b)[l.length >> 1];
@@ -79,7 +76,7 @@ for (const c of CAMADAS) {
 const src = f => fs.readFileSync(path.join(raiz, 'src', f), 'utf8');
 const ORDEM = ['base', 'armazenamento', 'dados', 'mapa', 'lista', 'progresso', 'meus', 'ajustes', 'inicio', 'nuvem'];
 const json = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-const js = `(() => {\n'use strict';\nconst BASE = ${json({ itens, categorias: mapa.categorias, mapa: mapa.mapa, papeis, licenca, teste })};\n${ORDEM.map(f => `// ===== ${f}.js =====\n${src(`js/${f}.js`)}`).join('\n')}\n})();`;
+const js = `(() => {\n'use strict';\nconst BASE = ${json({ itens, categorias: mapa.categorias, mapa: mapa.mapa, papeis, grupos: mapa.grupos || [], licenca, teste })};\n${ORDEM.map(f => `// ===== ${f}.js =====\n${src(`js/${f}.js`)}`).join('\n')}\n})();`;
 if (/<\/script/i.test(js)) parar('o código contém "</script".');
 const css = src('estilo.css').replace(/url\("fontes\/([^"]+)"\)/g, (_, f) => `url("data:font/woff2;base64,${fs.readFileSync(path.join(raiz, 'src/fontes', f)).toString('base64')}")`);
 const html = src('index.html').replace('/*CSS*/', () => css).replace('/*JS*/', () => js);

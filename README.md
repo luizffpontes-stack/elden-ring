@@ -34,3 +34,5 @@ Nunca publique `testes/dist/`: os itens dela são inventados para teste.
 `node testes/regressao.js` cobre os defeitos achados na revisão: duas abas, busca sem apóstrofo, cópia offline e erro do servidor.
 
 Como página do Claude, o progresso fica na conta da pessoa (`src/js/nuvem.js`). `node testes/nuvem.js` testa isso com um banco falso.
+
+`node testes/filtros.js` confere cada categoria do filtro contra `dados/itens.json`.

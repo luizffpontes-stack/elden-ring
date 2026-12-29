@@ -50,6 +50,7 @@
   </main>
 
   <section id="painel" aria-label="Painel">
+    <h1 class="so-leitor">Mapa e checklist de Elden Ring</h1>
     <button type="button" id="alca" aria-label="Ampliar painel"><span></span></button>
     <div id="tela-lista" class="tela">
       <div id="topo-lista">
@@ -57,6 +58,7 @@
           <input id="busca" type="search" placeholder="Buscar item ou local" aria-label="Buscar item ou local" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
           <button type="button" id="b-filtros" aria-expanded="false" aria-controls="filtros"><svg><use href="#i-filtro"/></svg><span>Filtros</span></button>
         </div>
+        <div id="grupos" role="group" aria-label="Mostrar no mapa e na lista"></div>
         <div class="linha-resumo">
           <p id="resumo" aria-live="polite"></p>
           <button type="button" id="b-limpar" class="texto" hidden>Limpar filtros</button>
@@ -69,14 +71,15 @@
       </div>
       <div id="rolagem" class="rolagem">
         <div id="filtros" hidden>
-          <label>Categoria<select id="f-categoria"></select></label>
           <label>Região<select id="f-regiao"></select></label>
           <label>DLC<select id="f-dlc"><option value="todos">Base e DLC</option><option value="base">Só jogo base</option><option value="dlc">Só DLC</option></select></label>
-          <label>Agrupar por<select id="f-grupo"><option value="categoria">Categoria</option><option value="regiao">Região</option></select></label>
           <button type="button" id="f-trofeu" class="chave" aria-pressed="false">Troféu</button>
           <button type="button" id="f-perdivel" class="chave" aria-pressed="false">Perdível</button>
+          <div id="categorias"></div>
+          <label>Agrupar por<select id="f-grupo"><option value="categoria">Categoria</option><option value="regiao">Região</option></select></label>
         </div>
         <p id="nota-lista" class="nota" hidden></p><div id="linhas"></div><div id="sentinela"></div></div>
+      <div id="rodape-filtros" hidden><button type="button" id="b-ver" class="forte"></button></div>
     </div>
     <div id="tela-progresso" class="tela rolagem" hidden></div>
     <div id="tela-meus" class="tela rolagem" hidden></div>

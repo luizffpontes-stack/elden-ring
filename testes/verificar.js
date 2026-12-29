@@ -36,8 +36,8 @@ const servir = () => new Promise(r => { srv = http.createServer((q, s) => { cons
     t('mais de mil itens e id únicos', it.length > 1000 && new Set(it.map(i => i.id)).size === it.length, it.length);
     const nPerd = it.filter(i => i.perdivel).length;
     await abrirFiltros();
-    const opChefe = await p.locator('#f-categoria option', { hasText: 'hefe' }).getAttribute('value');
-    await p.selectOption('#f-categoria', opChefe);
+    const opChefe = 'chefe';
+    await p.click('#cat-chefe'); await p.click('#b-ver');
     t('207 chefes', (await p.textContent('#resumo')).includes('de 207'), await p.textContent('#resumo'));
     await p.click('#b-limpar');
 
@@ -49,7 +49,6 @@ const servir = () => new Promise(r => { srv = http.createServer((q, s) => { cons
     await p.click('[data-camada=superficie]');
 
     // Ver no mapa partindo de outra camada
-    await p.click('#b-filtros');
     const mohg = await idDe('Mohg, Lord of Blood');
     await buscar('mohg lord');
     if (movel) await p.evaluate(() => document.activeElement.blur());
@@ -79,7 +78,7 @@ const servir = () => new Promise(r => { srv = http.createServer((q, s) => { cons
     if (!g.varios) { await tocar(g.x + 20, g.y); await p.waitForTimeout(150); t('alvo de toque de 44 px', await p.isVisible('#topo-ponto')); await p.click('#b-voltar'); }
 
     // perdíveis
-    await p.click('#b-limpar'); await abrirFiltros(); await p.click('#f-perdivel');
+    await p.click('#b-limpar'); await abrirFiltros(); await p.click('#f-perdivel'); await p.click('#b-ver');
     const verTudo = async () => { // a lista carrega em lotes conforme rola
       for (let n = -1, m; (m = await p.locator('#linhas .item').count()) !== n;) { n = m; if (n) await p.locator('#linhas .item').last().scrollIntoViewIfNeeded(); await p.evaluate(() => { const s = document.getElementById('sentinela'); s && s.scrollIntoView(); }); await p.waitForTimeout(150); }
       return p.locator('#linhas .item').count();
@@ -90,7 +89,7 @@ const servir = () => new Promise(r => { srv = http.createServer((q, s) => { cons
     await p.screenshot({ path: `${caps}/${tela}-4-filtros.png` });
     await p.click('#f-faltando'); await p.locator('#linhas .item input').first().click();
     t('"só faltando" tira o item marcado', (await verTudo()) === nPerd - 1);
-    await p.click('#f-faltando'); await p.click('#b-limpar'); await p.click('#b-filtros');
+    await p.click('#f-faltando'); await p.click('#b-limpar');
 
     // link Como pegar
     const comPar = it.find(i => i.categoria === opChefe && i.nome.includes('(')), limpo = comPar.nome.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
