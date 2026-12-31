@@ -1,6 +1,8 @@
 const { graca: CAT_GRACA, mausoleu: CAT_MAUSOLEU, chefe: CAT_CHEFE } = BASE.papeis;
 const CAT_MEUS = '__meus';
 const SEM_REGIAO = 'Sem região';
+const PT = BASE.nomes; // nomes oficiais em português; ids, regiões salvas e buscas antigas seguem valendo em inglês
+const nomeRegiao = r => PT.regioes[r] || r;
 const nomeCategoria = c => c === CAT_MEUS ? 'Meus itens' : BASE.categorias[c];
 
 // --- terreno pintado (imagem própria, embutida no arquivo) ---
@@ -21,10 +23,10 @@ const camadas = {};
     const m = BASE.mapa[c], p = document.createElementNS(NS, 'path');
     p.setAttribute('d', m.contorno + m.regioes.map(r => r.path).join(''));
     svg.append(p);
-    const b = p.getBBox();
+    const b = p.getBBox(), caixa = r => { p.setAttribute('d', r.path); const q = p.getBBox(); return { x0: q.x, y0: q.y, x1: q.x + q.width, y1: q.y + q.height }; };
     camadas[c] = {
       contorno: new Path2D(m.contorno),
-      regioes: m.regioes.map(r => ({ nome: r.nome, bioma: r.bioma, x: r.x, y: r.y, path: new Path2D(r.path) })),
+      regioes: m.regioes.map(r => ({ nome: r.nome, bioma: r.bioma, x: r.x, y: r.y, path: new Path2D(r.path), limites: caixa(r) })),
       limites: { x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height },
       divisas: new Path2D(m.divisas || ''), terreno: m.terreno ? carregarTerreno(m.terreno) : null,
     };
@@ -42,10 +44,10 @@ function preparar(i) {
   i.suspeito = i.x !== null && !i.temPino;
   i.chavePonto = i.temPino ? `${i.camada}:${i.x},${i.y}` : null;
   i.regiaoNome = i.regiao || SEM_REGIAO;
-  i.textoBusca = semAcento(`${i.nome} ${i.local || ''} ${i.regiao || ''} ${nomeCategoria(i.categoria)}`);
+  i.textoBusca = semAcento(`${i.nome} ${i.local || ''} ${i.regiao || ''} ${nomeRegiao(i.regiao || '')} ${i.emIngles || ''} ${nomeCategoria(i.categoria)}`);
   return i;
 }
-const itensBase = BASE.itens.map(i => preparar({ ...i }));
+const itensBase = BASE.itens.map(i => preparar({ ...i, nome: PT.itens[i.id] || i.nome, local: PT.locais[i.local] || i.local, nomeEn: i.nome, emIngles: `${i.nome} ${i.local || ''}` }));
 const GRUPOS = BASE.grupos.map(g => ({ ...g, cats: g.cats.filter(c => itensBase.some(i => i.categoria === c)) })).filter(g => g.cats.length);
 { // categoria sem grupo não pode sumir do filtro
   const soltas = Object.keys(BASE.categorias).filter(c => itensBase.some(i => i.categoria === c) && !GRUPOS.some(g => g.cats.includes(c)));
@@ -104,7 +106,7 @@ function passaFiltros(i, ignorarFaltando) {
 const filtrosAtivos = () => { const f = prefs.filtros; return [f.categorias.length, f.regiao, f.dlc !== 'todos', f.trofeu, f.perdivel].filter(Boolean).length; };
 
 function linkComoPegar(i) {
-  const nome = (i.categoria === CAT_CHEFE ? i.nome.replace(/\([^)]*\)/g, ' ') : i.nome).replace(/\s+/g, ' ').trim();
+  const nome = (i.categoria === CAT_CHEFE ? i.nomeEn.replace(/\([^)]*\)/g, ' ') : i.nomeEn).replace(/\s+/g, ' ').trim();
   return 'https://www.google.com/search?q=' + encodeURIComponent(`Elden Ring ${nome} ${i.categoria === 'quest' ? 'quest walkthrough' : 'location'} fextralife`);
 }
 

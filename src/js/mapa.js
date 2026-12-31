@@ -12,8 +12,16 @@ const pinosMudaram = () => { versaoPinos++; redesenhar(); };
 const paraTela = (x, y) => [(x - vista.x) * vista.s + L / 2, (y - vista.y) * vista.s + A / 2];
 const paraMundo = (px, py) => [(px - L / 2) / vista.s + vista.x, (py - A / 2) / vista.s + vista.y];
 
-function vistaTotal() {
-  const l = camadas[prefs.camada].limites, topo = 60, base = 12, dir = 60, util = Math.max(60, A - topo - base);
+const regiaoAberta = () => camadas[prefs.camada].regioes.find(r => r.nome === prefs.filtros.regiao);
+// enquadra o mapa escolhido: a região, com todos os pontos dela, ou a camada inteira
+function vistaMapa() {
+  const r = regiaoAberta(); if (!r) return vistaTotal();
+  const l = { ...r.limites };
+  for (const i of itens) if (i.temPino && i.camada === prefs.camada && i.regiaoNome === r.nome) { l.x0 = Math.min(l.x0, i.x - 40); l.x1 = Math.max(l.x1, i.x + 40); l.y0 = Math.min(l.y0, i.y - 40); l.y1 = Math.max(l.y1, i.y + 40); }
+  return vistaTotal(l);
+}
+function vistaTotal(l = camadas[prefs.camada].limites) {
+  const topo = 60, base = 12, dir = 60, util = Math.max(60, A - topo - base);
   const s = Math.min((L - dir - 12) / (l.x1 - l.x0), util / (l.y1 - l.y0));
   return { x: (l.x0 + l.x1) / 2 + (dir - 12) / 2 / s, y: (l.y0 + l.y1) / 2 - (topo + util / 2 - A / 2) / s, s };
 }
@@ -195,7 +203,7 @@ function pintarTerreno() {
   if (terreno.c.width !== Math.round(W * DPR) || terreno.c.height !== Math.round(H * DPR)) { terreno.c.width = Math.round(W * DPR); terreno.c.height = Math.round(H * DPR); }
   terreno.v = { ...vista }; terreno.nitido = true;
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  g.fillStyle = '#2b2c28'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#3f433f'; g.fillRect(0, 0, W, H);
   g.setTransform(DPR * s, 0, 0, DPR * s, DPR * (W / 2 - vista.x * s), DPR * (H / 2 - vista.y * s));
   g.lineJoin = 'round'; g.imageSmoothingQuality = 'high';
   const t = cam.terreno;
@@ -212,9 +220,19 @@ function pintarTerreno() {
     g.fillStyle = '#b4b0a8'; g.fill(mar, 'evenodd'); g.fillStyle = '#d0cabd'; g.fill(cam.contorno, 'evenodd');
     g.globalCompositeOperation = 'source-over';
   }
+  const r = regiaoAberta();
+  if (r) { // só o mapa escolhido fica aceso, com a beira da água; o resto escurece
+    const v = pintarTerreno.veu || (pintarTerreno.veu = document.createElement('canvas')), k = v.getContext('2d');
+    v.width = Math.ceil(W); v.height = Math.ceil(H);
+    k.fillStyle = 'rgba(13,13,11,.68)'; k.fillRect(0, 0, W, H);
+    k.setTransform(s, 0, 0, s, W / 2 - vista.x * s, H / 2 - vista.y * s);
+    k.globalCompositeOperation = 'destination-out'; k.lineJoin = 'round'; k.fill(r.path, 'evenodd');
+    for (const q of [130, 105, 80, 58, 38, 20]) { k.lineWidth = q; k.strokeStyle = 'rgba(0,0,0,.34)'; k.stroke(r.path); }
+    g.setTransform(DPR, 0, 0, DPR, 0, 0); g.drawImage(v, 0, 0, W, H);
+  }
 }
 function colarTerreno() {
-  const chave = [prefs.camada, L, A, DPR, temaEscuro()].join('|'), v = terreno.v, F = terreno.folga;
+  const chave = [prefs.camada, L, A, DPR, temaEscuro(), prefs.filtros.regiao].join('|'), v = terreno.v, F = terreno.folga;
   let k = v ? vista.s / v.s : 0;
   // canto do bitmap na tela atual; se faltar mapa em alguma borda ou a escala mudar muito, pinta de novo
   const canto = () => [L / 2 + (terreno.v.x - vista.x) * vista.s - (L / 2 + terreno.folga) * k, A / 2 + (terreno.v.y - vista.y) * vista.s - (A / 2 + terreno.folga) * k];
@@ -277,8 +295,9 @@ function quadro(agora) {
   const rotulos = [], movendo = dedos.size > 0 || !!animacao, chaveR = cacheGrupos.split('|', 2).join('|');
   if (!movendo || chaveR.split('|')[0] !== chaveDesvios.split('|')[0]) desvios = new Map();
   chaveDesvios = chaveR;
-  for (const r of cam.regioes) {
-    const partes = s < .14 ? quebrar(r.nome) : [r.nome], [x0, y0] = paraTela(r.x, r.y);
+  const aberta = regiaoAberta();
+  for (const r of aberta ? [] : cam.regioes) {
+    const partes = s < .14 ? quebrar(nomeRegiao(r.nome)) : [nomeRegiao(r.nome)], [x0, y0] = paraTela(r.x, r.y);
     const w = Math.max(...partes.map(t => ctx.measureText(t).width)) / 2 + 3, h = tam * partes.length / 2 + 2;
     if (x0 > -w && x0 < L + w && y0 > -h && y0 < A + h) rotulos.push({ r, partes, x0, y0, w, h, caixa: null, alheia: new Map() });
   }
@@ -330,7 +349,7 @@ const temaEscuro = () => temaPedido() === 'escuro' || (temaPedido() === 'auto' &
 function trocarCamada(c) {
   animacao = null;
   prefs.camada = c;
-  for (const b of $('camadas').children) { const s = b.dataset.camada === c; b.setAttribute('aria-checked', s); b.tabIndex = s ? 0 : -1; }
+  nomearMapa();
   vista = null;
   if (A > 1) definirVista(prefs.vistas[c] ? { ...prefs.vistas[c] } : vistaTotal());
   else salvarPrefs();
@@ -426,22 +445,54 @@ tela.addEventListener('keydown', e => {
   if (f) irPara({ x: vista.x + f[0] / vista.s, y: vista.y + f[1] / vista.s, s: vista.s });
   else if (e.key === '+' || e.key === '=') zoomEm(L / 2, A / 2, 1.6, true);
   else if (e.key === '-') zoomEm(L / 2, A / 2, 1 / 1.6, true);
-  else if (e.key === '0') irPara(vistaTotal());
+  else if (e.key === '0') irPara(vistaMapa());
   else return;
   e.preventDefault();
 });
 $('b-mais').onclick = () => zoomEm(L / 2, A / 2, 1.7, true);
 $('b-menos').onclick = () => zoomEm(L / 2, A / 2, 1 / 1.7, true);
-$('b-tudo').onclick = () => { if (vista) irPara(vistaTotal()); };
+$('b-tudo').onclick = () => { if (vista) irPara(vistaMapa()); };
 
-for (const [c, nome] of Object.entries(CAMADAS))
-  $('camadas').append(el('button', { type: 'button', role: 'radio', 'data-camada': c, onclick: () => { if (prefs.camada !== c) trocarCamada(c); } }, nome));
-$('camadas').addEventListener('keydown', e => {
-  const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (!passo) return;
-  const c = Object.keys(CAMADAS), n = c[(c.indexOf(prefs.camada) + passo + c.length) % c.length];
-  trocarCamada(n); $('camadas').querySelector(`[data-camada="${n}"]`).focus(); e.preventDefault();
-});
+// --- escolher o mapa: uma camada inteira ou uma região, que também filtra a lista ---
+const NOME_INTEIRO = { superficie: 'Superfície inteira', subterraneo: 'Subterrâneo inteiro', dlc: 'DLC inteira' };
+function contasPorMapa() {
+  const f = prefs.filtros, r = f.regiao, n = {}, soma = (k, i) => { const c = n[k] || (n[k] = [0, 0]); c[1]++; if (marcas.has(i.id)) c[0]++; };
+  f.regiao = '';
+  for (const i of itens) if (passaFiltros(i, true)) { soma(i.regiaoNome, i); if (i.camada) soma('*' + i.camada, i); }
+  f.regiao = r; return n;
+}
+const contaTexto = c => `${num((c || [0, 0])[0])}/${num((c || [0, 0])[1])}`;
+function nomearMapa() {
+  const r = regiaoAberta(), n = contasPorMapa(), nome = r ? nomeRegiao(r.nome) : NOME_INTEIRO[prefs.camada], c = contaTexto(n[r ? r.nome : '*' + prefs.camada]);
+  $('nome-mapa').textContent = nome; $('conta-mapa').textContent = c;
+  $('b-mapa').setAttribute('aria-label', `${nome} ${c}. Escolher mapa`);
+}
+let regiaoVista = prefs.filtros.regiao;
+function seguirRegiao() { // chamado a cada mudança de filtro, venha de onde vier
+  const nova = prefs.filtros.regiao;
+  if (nova !== regiaoVista) {
+    regiaoVista = nova;
+    const c = Object.keys(camadas).find(c => camadas[c].regioes.some(r => r.nome === nova));
+    if (c) { if (c !== prefs.camada) trocarCamada(c); if (vista && A > 1) irPara(vistaMapa()); }
+  }
+  nomearMapa();
+}
+function escolherMapa(camada, regiao) {
+  const mudou = camada !== prefs.camada || regiao !== prefs.filtros.regiao;
+  if (camada !== prefs.camada) trocarCamada(camada);
+  prefs.filtros.regiao = regiao; filtrosMudaram();
+  if (mudou && !regiao && vista && A > 1) irPara(vistaTotal());
+  $('b-mapa').focus({ preventScroll: true });
+}
+$('b-mapa').onclick = () => {
+  const n = contasPorMapa(), aberta = regiaoAberta();
+  const botao = (nome, chave, ligado, acao, extra) => el('button', { type: 'button', 'aria-pressed': String(ligado), onclick: () => { $('dialogo').close(); acao(); }, ...extra }, el('span', {}, nome), el('span', { class: 'conta' }, contaTexto(n[chave])));
+  dialogo('Escolher mapa', [el('p', {}, 'O mapa e a lista mostram só os objetivos do lugar escolhido.'),
+    ...Object.keys(CAMADAS).flatMap(c => [el('h3', { 'aria-level': 3 }, CAMADAS[c]), el('div', { class: 'mapas' },
+      botao(NOME_INTEIRO[c], '*' + c, !aberta && prefs.camada === c, () => escolherMapa(c, ''), { class: 'inteiro', 'data-camada': c }),
+      camadas[c].regioes.map(r => botao(nomeRegiao(r.nome), r.nome, aberta === r, () => escolherMapa(c, r.nome), { 'data-regiao': r.nome })))])],
+  [{ texto: 'Fechar' }]);
+};
 
 function medir() {
   const r = $('area-mapa').getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1);

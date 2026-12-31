@@ -22,7 +22,7 @@ function desenharProgresso() {
     tabela('Tipo', GRUPOS.filter(contaGrupo).map(g => ({ id: g.id, icone: ICONE_GRUPO[g.id], nome: g.nome, abrir: abrir({ categorias: g.cats }) })), id => itens.filter(i => contaTotal(i) && grupoDe[i.categoria] === id)),
     ...GRUPOS.filter(g => contaGrupo(g) && g.cats.length > 1).flatMap(g => [el('h2', {}, g.nome), tabela('Categoria', cats(g.cats), c => itens.filter(i => i.categoria === c))]),
     el('h2', {}, 'Por região'),
-    tabela('Região', ordemRegiao.map(r => ({ id: r, nome: r, abrir: abrir({ regiao: r }) })), r => itens.filter(i => contaTotal(i) && i.regiaoNome === r)),
+    tabela('Região', ordemRegiao.map(r => ({ id: r, nome: nomeRegiao(r), abrir: abrir({ regiao: r }) })), r => itens.filter(i => contaTotal(i) && i.regiaoNome === r)),
     el('h2', {}, 'Fora do total'),
     el('p', {}, 'Estes têm contador próprio e não entram nas porcentagens.'),
     tabela('Contador', cats([CAT_GRACA, CAT_MAUSOLEU, CAT_MEUS]), c => itens.filter(i => i.categoria === c)));

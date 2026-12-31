@@ -17,6 +17,7 @@ for (const f of ['itens.json', 'mapa.json', 'LICENSE-coordenadas.txt'])
 const lerJson = f => { try { return JSON.parse(fs.readFileSync(path.join(dirDados, f), 'utf8')); } catch (e) { return parar(`${f} não é um JSON válido: ${e.message}`); } };
 const itens = lerJson('itens.json');
 const mapa = lerJson('mapa.json');
+const nomes = fs.existsSync(path.join(dirDados, 'nomes-ptbr.json')) ? lerJson('nomes-ptbr.json') : { itens: {}, locais: {}, regioes: {} };
 const licenca = ['LICENSE-coordenadas.txt', 'LICENSE-listas.txt'].filter(f => fs.existsSync(path.join(dirDados, f))).map(f => fs.readFileSync(path.join(dirDados, f), 'utf8')).join('\n\n');
 
 // --- conferência dos dados: erro de estrutura para o build; quantidade diferente só avisa ---
@@ -76,7 +77,7 @@ for (const c of CAMADAS) {
 const src = f => fs.readFileSync(path.join(raiz, 'src', f), 'utf8');
 const ORDEM = ['base', 'armazenamento', 'icones', 'dados', 'texturas', 'mapa', 'lista', 'progresso', 'meus', 'ajustes', 'inicio', 'nuvem'];
 const json = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-const js = `(() => {\n'use strict';\nconst BASE = ${json({ itens, categorias: mapa.categorias, mapa: mapa.mapa, papeis, grupos: mapa.grupos || [], licenca, teste })};\n${ORDEM.map(f => `// ===== ${f}.js =====\n${src(`js/${f}.js`)}`).join('\n')}\n})();`;
+const js = `(() => {\n'use strict';\nconst BASE = ${json({ itens, categorias: mapa.categorias, mapa: mapa.mapa, papeis, grupos: mapa.grupos || [], nomes, licenca, teste })};\n${ORDEM.map(f => `// ===== ${f}.js =====\n${src(`js/${f}.js`)}`).join('\n')}\n})();`;
 if (/<\/script/i.test(js)) parar('o código contém "</script".');
 const css = src('estilo.css').replace(/url\("fontes\/([^"]+)"\)/g, (_, f) => `url("data:font/woff2;base64,${fs.readFileSync(path.join(raiz, 'src/fontes', f)).toString('base64')}")`);
 const html = src('index.html').replace('/*CSS*/', () => css).replace('/*JS*/', () => js);

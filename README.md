@@ -12,6 +12,7 @@ Precisa de Python com numpy, scipy, pillow e scikit-image, e dos clones de Creat
 
 1. `ferramentas/ler_gobluebro.py` lê as listas como texto; `ferramentas/juntar_pontos.py` junta as coordenadas.
 2. `ferramentas/pintar_mapa.py <pontos.json> <pasta>` pinta o mapa (relevo, matas, estradas e mar) a partir de `formas.py` (costas desenhadas à mão).
+   Nomes em português: `python3 -I ferramentas/traduzir.py <clone soarqin/ERTools> dados` cria `dados/nomes-ptbr.json`; sem esse arquivo o app mostra os nomes em inglês.
 3. `ferramentas/montar_base.py <clone CreateDDy> <gobluebro.json> <pasta> dados <gamechecklists.json>` monta a base. O último arquivo sai de `ferramentas/ler_gamechecklists.py`, que lê páginas salvas de game-checklists.com e guarda só nome, região, graça mais próxima e o aviso de perdível.
 
 Não mude os `id` depois de começar a marcar: as marcações dependem deles.

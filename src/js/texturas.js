@@ -43,7 +43,7 @@ function ladrilho(tipo) {
 }
 // g já está na escala do mundo
 function texturizar(g, cam, s, W, H) {
-  const forca = Math.min(1, Math.max(0, (s - .2) / .35)) * .42;
+  const forca = Math.min(1, Math.max(0, (s - .2) / .35)) * .22;
   if (!forca) return;
   const x0 = vista.x - W / 2 / s, y0 = vista.y - H / 2 / s, usar = (tipo, f) => {
     const p = g.createPattern(ladrilho(tipo), 'repeat'); p.setTransform(new DOMMatrix().scale(LADO_MUNDO / LADRILHO)); g.fillStyle = p; g.globalAlpha = f; };

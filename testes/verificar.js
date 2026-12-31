@@ -28,7 +28,7 @@ const servir = () => new Promise(r => { srv = http.createServer((q, s) => { cons
     const abrirFiltros = async () => { if (await p.isHidden('#filtros')) await p.click('#b-filtros'); };
     const item = id => p.locator(`#linhas [data-id="${id}"]`);
     const tocar = async (x, y) => { const c = await p.locator('#mapa').boundingBox(); movel ? await p.touchscreen.tap(c.x + x, c.y + y) : await p.mouse.click(c.x + x, c.y + y); };
-    const idDe = nome => p.evaluate(n => __mapa.itens().find(i => i.nome === n)?.id, nome);
+    const idDe = nome => p.evaluate(n => __mapa.itens().find(i => i.nomeEn === n)?.id, nome);
     await p.waitForTimeout(400);
     await p.screenshot({ path: `${caps}/${tela}-1-inicio.png` });
 
@@ -42,11 +42,11 @@ const servir = () => new Promise(r => { srv = http.createServer((q, s) => { cons
     await p.click('#b-limpar');
 
     const nulos = new Set(it.filter(i => i.x === null).map(i => i.id)); let noMapa = 0, desenhados = new Set();
-    for (const c of ['superficie', 'subterraneo', 'dlc']) { await p.click(`[data-camada=${c}]`); for (const g of await G()) for (const i of g.ids) { desenhados.add(i); if (nulos.has(i)) noMapa++; } if (c !== 'superficie') { await p.waitForTimeout(100); await p.screenshot({ path: `${caps}/${tela}-camada-${c}.png` }); } }
+    for (const c of ['superficie', 'subterraneo', 'dlc']) { await p.click('#b-mapa'); await p.click(`[data-camada=${c}]`); for (const g of await G()) for (const i of g.ids) { desenhados.add(i); if (nulos.has(i)) noMapa++; } if (c !== 'superficie') { await p.waitForTimeout(100); await p.screenshot({ path: `${caps}/${tela}-camada-${c}.png` }); } }
     const semPino = it.filter(i => i.x !== null && !i.temPino);
     t('nenhum item sem coordenada no mapa', noMapa === 0 && nulos.size > 0, `${nulos.size} sem ponto`);
     t('todos os outros têm pino', desenhados.size === it.length - nulos.size - semPino.length, `${desenhados.size} com pino, ${semPino.length} com coordenada inválida`);
-    await p.click('[data-camada=superficie]');
+    await p.click('#b-mapa'); await p.click('[data-camada=superficie]');
 
     // Ver no mapa partindo de outra camada
     const mohg = await idDe('Mohg, Lord of Blood');
@@ -86,14 +86,14 @@ const servir = () => new Promise(r => { srv = http.createServer((q, s) => { cons
     };
     await verTudo();
     const nomes = await p.locator('#linhas .item .nome').allTextContents();
-    t('filtro "perdível" traz todos, com Bolt of Gransax', nomes.length === nPerd && nomes.includes('Bolt of Gransax'), nomes.length);
+    t('filtro "perdível" traz todos, com Bolt of Gransax', nomes.length === nPerd && nomes.includes(await p.evaluate(() => __mapa.itens().find(i => i.nomeEn === 'Bolt of Gransax').nome)), nomes.length);
     await p.screenshot({ path: `${caps}/${tela}-4-filtros.png` });
     await p.click('#f-faltando'); await p.locator('#linhas .item input').first().click();
     t('"só faltando" tira o item marcado', (await verTudo()) === nPerd - 1);
     await p.click('#f-faltando'); await p.click('#b-limpar');
 
     // link Como pegar
-    const comPar = it.find(i => i.categoria === opChefe && i.nome.includes('(')), limpo = comPar.nome.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    const comPar = it.find(i => i.categoria === opChefe && i.nome.includes('(')), limpo = comPar.nomeEn.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
     await buscar(comPar.nome);
     const href = await item(comPar.id).locator('a').getAttribute('href');
     if (movel) { await p.press('#busca', 'Enter'); await p.waitForTimeout(350); t('confirmar a busca devolve o mapa', (await V()).A > 200); }

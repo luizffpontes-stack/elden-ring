@@ -6,7 +6,7 @@ const NOTA_PERDIVEL = 'A maioria vem de quests de personagens ou de trocar lembr
 
 function textoLocal(i) {
   if (i.precisao === 'ponto_mais_proximo') return `perto de ${i.local}`;
-  return i.local || (i.precisao === 'sem_ponto' ? 'Local não informado na base' : i.regiaoNome);
+  return i.local || (i.precisao === 'sem_ponto' ? 'Local não informado na base' : nomeRegiao(i.regiaoNome));
 }
 function selos(i) {
   const s = [], onde = textoLocal(i);
@@ -47,7 +47,7 @@ function montarLinhas() {
   const porGrupo = new Map(), f = prefs.filtros, chave = f.grupo === 'regiao' ? i => i.regiaoNome : i => i.categoria;
   for (const k of f.grupo === 'regiao' ? ordemRegiao : ordemCategoria) porGrupo.set(k, []);
   for (const i of itens) if (passaFiltros(i)) { const k = chave(i); if (!porGrupo.has(k)) porGrupo.set(k, []); porGrupo.get(k).push(i); }
-  for (const [k, l] of porGrupo) f.grupo === 'regiao' ? grupo(k, l) : grupo(nomeCategoria(k), l, k);
+  for (const [k, l] of porGrupo) f.grupo === 'regiao' ? grupo(nomeRegiao(k), l) : grupo(nomeCategoria(k), l, k);
 }
 function mostrarMais(n = LOTE) {
   const alvo = Math.min(linhas.length, mostradas + n);
@@ -109,13 +109,13 @@ function marcaMudou(id) {
     listaMudou();
     if (foco) { const p = $('linhas').querySelector(`[data-id="${CSS.escape(foco)}"] input`); if (p) p.focus({ preventScroll: true }); }
   } else { linhas.forEach(l => { if (l.titulo !== undefined) contarGrupo(l); }); atualizarTopo(); }
-  pinosMudaram();
+  pinosMudaram(); nomearMapa();
   if (abaAtual === 'progresso') desenharProgresso();
   if (abaAtual === 'meus') desenharMeus();
 }
 function filtrosMudaram() {
   pontoAberto = null; destaque = null;
-  sincronizarFiltros(); salvarPrefs(); listaMudou(false); pinosMudaram();
+  sincronizarFiltros(); salvarPrefs(); listaMudou(false); pinosMudaram(); seguirRegiao();
 }
 function sincronizarFiltros() {
   const f = prefs.filtros;
@@ -163,7 +163,7 @@ function mostrarFiltros(sim) {
 }
 function montarFiltros() {
   montarCategorias();
-  $('f-regiao').append(new Option('Todas', ''), ...ordemRegiao.map(r => new Option(r, r)));
+  $('f-regiao').append(new Option('Todas', ''), ...ordemRegiao.map(r => new Option(nomeRegiao(r), r)));
   // filtro salvo que não existe mais nos dados esconderia tudo sem explicação
   prefs.filtros.categorias = prefs.filtros.categorias.filter(c => ordemCategoria.includes(c));
   if (prefs.filtros.regiao && !ordemRegiao.includes(prefs.filtros.regiao)) prefs.filtros.regiao = '';

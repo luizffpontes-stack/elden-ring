@@ -70,5 +70,5 @@ window.__mapa = {
   centrar: (x, y, s) => { animacao = null; vista = limitar({ x, y, s }); },
   grupos: () => { calcularGrupos(); return grupos.map(g => { const [x, y] = paraTela(g.x, g.y); return { x, y, estado: g.estado, pend: g.pend, total: g.total, forma: g.forma, icone: g.icone, varios: g.varios, solo: !!g.solo, ids: g.pontos.flatMap(p => p.itens.map(i => i.id)) }; }); },
   vista: () => ({ ...vista, camada: prefs.camada, L, A, parada: !animacao }),
-  itens: () => itens.map(i => ({ id: i.id, nome: i.nome, categoria: i.categoria, x: i.x, precisao: i.precisao, temPino: i.temPino, perdivel: i.perdivel })),
+  itens: () => itens.map(i => ({ id: i.id, nome: i.nome, nomeEn: i.nomeEn || i.nome, categoria: i.categoria, x: i.x, precisao: i.precisao, temPino: i.temPino, perdivel: i.perdivel })),
 };

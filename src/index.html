@@ -34,7 +34,7 @@
 <div id="app">
   <main id="area-mapa">
     <canvas id="mapa" tabindex="0" role="application" aria-label="Mapa. Use as setas para mover, mais e menos para o zoom, zero para enquadrar tudo. Os pontos também estão na lista."></canvas>
-    <div id="camadas" role="radiogroup" aria-label="Camada do mapa"></div>
+    <button type="button" id="b-mapa" aria-haspopup="dialog"><span id="nome-mapa"></span> <span id="conta-mapa"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div id="controles-mapa">
       <button type="button" id="b-mais" aria-label="Aproximar"><svg><use href="#i-mais"/></svg></button>
       <button type="button" id="b-menos" aria-label="Afastar"><svg><use href="#i-menos"/></svg></button>

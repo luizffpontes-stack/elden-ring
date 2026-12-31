@@ -46,9 +46,16 @@ a { color: var(--forte); }
 #mapa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 #mapa:active { cursor: grabbing; }
 
-#camadas { position: absolute; top: 10px; left: 10px; display: flex; background: var(--vidro); color: var(--sobre-vidro); border-radius: 10px; }
-#camadas button { padding: 0 13px; border-radius: 10px; }
-#camadas [aria-checked="true"] { background: var(--sobre-vidro); color: #3a281a; font-weight: 700; }
+#b-mapa { position: absolute; top: 10px; left: 10px; max-width: calc(100% - 84px); display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; background: var(--vidro); color: var(--sobre-vidro); border-radius: 10px; }
+#nome-mapa { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 18px/1.2 var(--titulo); }
+#conta-mapa { flex: none; font-size: 15px; font-variant-numeric: lining-nums tabular-nums; }
+#b-mapa svg { flex: none; width: 20px; height: 20px; }
+.mapas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mapas button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 48px; padding: 4px 12px; text-align: left; line-height: 1.15; background: var(--campo); }
+.mapas .inteiro { grid-column: 1 / -1; font-weight: 700; }
+.mapas .conta { flex: none; font-size: 15px; color: var(--suave); font-variant-numeric: lining-nums tabular-nums; }
+.mapas [aria-pressed="true"] { background: var(--forte); color: var(--sobre-forte); }
+.mapas [aria-pressed="true"] .conta { color: inherit; }
 #controles-mapa { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; background: var(--vidro); color: var(--sobre-vidro); border-radius: 10px; }
 #controles-mapa button { width: 44px; padding: 0; display: grid; place-items: center; }
 #b-legenda { position: absolute; top: 10px; right: 10px; width: 44px; padding: 0; display: grid; place-items: center; background: var(--vidro); color: var(--sobre-vidro); border-radius: 10px; }

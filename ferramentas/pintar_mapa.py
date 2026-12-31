@@ -89,83 +89,106 @@ def camada(nome, regs, agua, ilhas, canais, u, fundo, sem):
     alt = 24*ruido(h, w, 260/u, sem+6) + 120*rel**1.6*crista + 7*ruido(h, w, 40/u, sem+7, 3)
     alt += 70*np.clip(d/55, 0, 1); dl = nd.distance_transform_edt(~lagos)*u; alt = np.where(lagos, 0, alt*np.clip(dl/70, .25, 1)); alt = suave(alt, 5)
     gy, gx = np.gradient(alt, u); luz = (1 + gx*.9 + gy*.9)/np.sqrt(1+gx**2*2.2+gy**2*2.2); luz = np.clip(luz, .42, 1.42)
-    # --- terra pintada em tons apagados, mar escuro com gravura clara ---
-    MAR, TINTA, OSSO = rgb('#2b2c28'), rgb('#1d1812'), rgb('#cdc19a')
-    cinza = cor.mean(2, keepdims=True); base = (cor*.46+cinza*.54)*.90*np.array([1.03, 1.0, .92])
-    n1, n2, n3 = ruido(h, w, 240/u, sem+8, 5), ruido(h, w, 60/u, sem+9, 4), ruido(h, w, 14/u, sem+15, 3)
-    seco = np.clip(.30+.26*n1+.16*n2+.16*np.clip(alt/160-.4, -1, 1), 0, .78)[..., None] # manchas de terra clara
-    im = base*(1-seco)+(OSSO*.62+base*.38)*seco
-    sulco = np.clip(np.abs(ruido(h, w, 95/u, sem+16, 5)), 0, 1); dob = np.gradient(suave(120*rel*(1-sulco)+26*(1-sulco), 3), u); rug = np.clip(1+(dob[0]+dob[1])*(.30+.45*rel), .68, 1.24) # dobras do terreno
-    im = im*(np.clip(1+(luz-1)*(.34+.30*rel), .62, 1.25)*rug*(1+.05*n2+.045*n3))[..., None]
-    bio = np.zeros((h, w), int); tipos = list(CLAREZA); firme = np.zeros((h, w)); claro = np.zeros((h, w)); soma = np.zeros((h, w))
+    # --- platôs planos separados por falésias a nanquim, mar escuro gravado na horizontal ---
+    MAR, TINTA, OSSO, PALIDO = rgb('#3f433f'), rgb('#1b1610'), rgb('#bdb08f'), rgb('#98a077')
+    cinza = cor.mean(2, keepdims=True); base = (cor*.50+cinza*.50)*.92*np.array([1.09, 1.06, .90])
+    n1, n2, n3 = ruido(h, w, 240/u, sem+8, 5), ruido(h, w, 60/u, sem+9, 4), ruido(h, w, 13/u, sem+15, 3)
+    P0, P1 = np.zeros((h, w)), np.zeros((h, w))
+    for tipo_, pts in getattr(F, 'PLACAS', {}).get(nome, []): (P1 if tipo_ else P0)[area(pts)] = 1
+    tem = P0+P1 > 0; ps = suave(tem.astype(float), 9)
+    H = suave(1.0*ruido(h, w, 400/u, sem+30, 5)*(1-.6*ps)+.16*n2+1.5*ps, 3)+.03*n3; k_ = .85+1.0*rel; Hk = H*k_
+    nivel = np.floor(Hk); fr = Hk-nivel; gy, gx = np.gradient(Hk); inc = np.hypot(gx, gy)+1e-4
+    acima, abaixo = fr/inc*u, (1-fr)/inc*u # distância até a beira, para quem está em cima e embaixo dela
+    quebra = np.clip(ruido(h, w, 75/u, sem+31, 3)*.55+.75, .12, 1)
+    muda = lambda s_, q: np.random.default_rng(s_).random(64)[(q.astype(int)+32) % 64] # tom sorteado por degrau
+    claro_ = np.clip(.16+.20*nivel/k_+.30*muda(sem+32, nivel)+.10*n1, 0, .70)*(1-suave(P1, 6)); claro_ = np.maximum(claro_, .97*suave(P0, 4))
+    verde_ = np.maximum(.80*suave(P1, 4), np.clip(.25*n1+.35*muda(sem+33, nivel)-.10, 0, .5)*(1-suave(P0, 4)))
+    frio = np.isin(idx, [nomes.index(n)+1 for n in nomes if F.BIOMA[n] in ('podre', 'vulcao')]); verde_ = verde_*(1-suave(frio.astype(float), 25)*.9); claro_ = claro_*(1-suave(frio.astype(float), 25)*.55)
+    im = base*(1-claro_[..., None])+(OSSO*1.02+base*.06)*claro_[..., None]; im = im*(1-verde_[..., None])+(PALIDO*.92+base*.20)*verde_[..., None]
+    im = im*(np.clip(1+(luz-1)*(.13+.16*rel), .8, 1.14)*(1+.035*n2+.050*n3))[..., None]
+    pe = np.exp(-abaixo/15)*quebra; im = im*(1-.46*pe[..., None])+rgb('#4d3622')*.46*pe[..., None] # sombra parda ao pé da falésia
+    topo = np.exp(-((acima-5)/4)**2)*quebra; im = im*(1+.13*topo[..., None])
+    bio = np.zeros((h, w), int); tipos = list(CLAREZA); firme = np.zeros((h, w)); soma = np.zeros((h, w))
     for i, n in enumerate(nomes): bio[idx == i+1] = tipos.index(F.BIOMA[n])+1
     for i, tp in enumerate(tipos):
-        if not (bio == i+1).any(): continue
-        pz = suave((bio == i+1).astype(float), 22); pz = np.clip(pz*1.6-.3+.12*ruido(h, w, 45/u, sem+60+i, 3)*(pz > .05)*(pz < .95), 0, 1)
-        firme += textura(tp, pz, xx, yy, u, sem+70+i); claro += CLAREZA[tp]*pz; soma += pz
-    chao = np.where(soma > .05, claro/np.maximum(soma, .05), .95); im = im*chao[..., None]
-    firme = np.clip(firme, 0, .7)*.55; im = im*(1-firme)[..., None]+TINTA*firme[..., None]
-    # mata fechada: chão escurecido onde as copas vão ficar
-    r = np.random.default_rng(sem+20); mm = ruido(h, w, 200/u, sem+22, 4); mz = ruido(h, w, 300/u, sem+21, 3)
-    fechada = (mata > .08) & (mm > 1.5-1.35*mata)
-    for pts in getattr(F, 'MATAS', {}).get(nome, []): fechada |= area(pts) & (mm > -1.5)
-    fechada &= terra & ~lagos & ~np.isin(bio, [tipos.index('podre')+1, tipos.index('vulcao')+1]); fs = suave(fechada.astype(float), 9)[..., None]
-    MATO = np.where((bio == tipos.index('neve')+1)[..., None], rgb('#7d8785'), rgb('#3f4633')); im = im*(1-.72*fs)+MATO*(.9+.1*n3[..., None])*.72*fs
-    # falésia: barranco claro na beira, aresta escura e queda na água
-    beira = np.exp(-((d-13)/9)**2)*terra; im = im*(1-.42*beira[..., None])+rgb('#a08f6b')*(.75+.25*np.abs(n3))[..., None]*.42*beira[..., None]
-    prof = np.clip(nd.distance_transform_edt(lagos)*u, 0, 400); ds = nd.distance_transform_edt(~terra)*u; ds2 = ds+9*ruido(h, w, 160/u, sem+13, 3)
-    def agua_(fundo_, dist, claro_): # água com linhas gravadas acompanhando a margem
-        a = fundo_*(1+.10*n1+.05*n2)[..., None]; k = np.zeros((h, w))
-        for q, f_ in ((15, .55), (32, .42), (54, .32), (82, .24), (116, .18), (158, .13), (212, .09), (276, .06)): k = np.maximum(k, f_*np.exp(-((dist-q)/(1.1*u*.6+.8))**2))
-        return a*(1-k)[..., None]+claro_*k[..., None]
-    fibra = nd.gaussian_filter(np.random.default_rng(sem+90).standard_normal((h, w)), (.5, 7)); onda = np.clip(fibra/fibra.std()-1.2, 0, 1)*.10
-    lago = agua_(corl*.34+rgb('#46565b')*.66, prof, rgb('#9fb0ad')); mar = agua_(MAR, ds2, rgb('#7d7863'))
-    mar = mar*(1-onda)[..., None]+rgb('#7d7863')*onda[..., None]; mar = mar+np.array([34, 30, 20])*np.exp(-ds/26)[..., None]
+        if (bio == i+1).any(): firme += textura(tp, suave((bio == i+1).astype(float), 22), xx, yy, u, sem+70+i)
+    pod = suave((bio == tipos.index('podre')+1).astype(float), 30)*np.clip(.22+.12*n2+.14*n1, .05, .42); im = im*(1-pod[..., None])+rgb('#33211a')*(1+.12*n3)[..., None]*pod[..., None]
+    im = im*1.10
+    firme = np.clip(firme, 0, .7)*.18; im = im*(1-firme)[..., None]+TINTA*firme[..., None]
+    fina = Hk*3; fg = np.hypot(*np.gradient(fina))+1e-4; fina = np.abs(fina-np.round(fina))/fg*u # curvas finas, falhadas
+    risco = .40*np.exp(-(fina/1.5)**2)*(ruido(h, w, 34/u, sem+34, 2) > .35)+.78*np.exp(-(np.minimum(acima, abaixo)/2.1)**2)*quebra
+    # mata fechada: mancha escura e fria
+    r = np.random.default_rng(sem+20); mm = ruido(h, w, 200/u, sem+22, 4)
+    fechada = (mata > .08) & (mm > 1.75-1.35*mata) & ~np.isin(idx, [nomes.index(n)+1 for n in nomes if n in ('Limgrave', 'Weeping Peninsula')])
+    for pts in getattr(F, 'MATAS', {}).get(nome, []): fechada |= area(pts)
+    fechada &= terra & ~lagos & ~np.isin(bio, [tipos.index('podre')+1, tipos.index('vulcao')+1]); fs = np.clip(suave(fechada.astype(float), 7)*(1+.22*n3+.12*n2), 0, 1)[..., None]
+    MATO = np.where((bio == tipos.index('neve')+1)[..., None], rgb('#6f7a79'), rgb('#38422f')); im = im*(1-.80*fs)+MATO*(.95+.16*n3+.10*n2)[..., None]*.80*fs; risco = risco*(1-.6*fs[..., 0])
+    # beira da costa: barranco pardo, riscado
+    beira = np.exp(-(np.clip(d-4, 0, None)/(17+5*n2))**2)*terra; im = im*(1-.55*beira[..., None])+rgb('#8a6b4c')*(.80+.22*np.abs(n3))[..., None]*.55*beira[..., None]
+    risco = np.maximum(risco, .55*np.exp(-((d-20-7*n2)/1.9)**2)*(n1 > -.6)); im = im*(1-np.clip(risco, 0, .85)*terra)[..., None]+TINTA*(np.clip(risco, 0, .85)*terra)[..., None]
+    prof = np.clip(nd.distance_transform_edt(lagos)*u, 0, 400); ds = nd.distance_transform_edt(~terra)*u
+    fibra = nd.gaussian_filter(np.random.default_rng(sem+90).standard_normal((h, w)), (.55, 11)); fibra /= fibra.std() # gravura horizontal
+    vaga = suave(ruido(h, w, 620/u, sem+35, 3), 10)*4.2; vg = np.hypot(*np.gradient(vaga))+1e-4; vaga = np.abs(vaga-np.round(vaga))/vg*u
+    mar = MAR*(1+.05*n1+.045*fibra)[..., None]; q = (.20*np.exp(-(vaga/2.4)**2)*np.clip(n1*.8, 0, 1))[..., None]; mar = mar*(1-q)+rgb('#23251f')*q # mar calmo: quem aparece é a terra e os pinos
+    raso = np.exp(-(ds/(38+9*n2.clip(-1.5, 1.5)))**2)[..., None]; mar = mar*(1-.72*raso)+rgb('#76807d')*(1+.10*fibra)[..., None]*.72*raso
+    q = (.45*np.exp(-((ds-17-3*n2)/1.8)**2)+.28*np.exp(-((ds-31-5*n2)/1.8)**2))[..., None]; mar = mar*(1-q)+TINTA*q
+    lago = (corl*.22+rgb('#56625f')*.78)*(1+.06*n2+.07*fibra)[..., None]; q = (.40*np.exp(-((prof-9)/2)**2)+.22*np.exp(-((prof-20-3*n2)/1.8)**2))[..., None]; lago = lago*(1-q)+rgb('#26303a')*q
     im = np.where(lagos[..., None], lago, im); im = np.where(terra[..., None], im, mar)
-    sombra = suave(np.roll(terra, (int(14*s), int(9*s)), (0, 1)).astype(float), 8)*~terra
-    costa = ndimage_borda(terra, max(1, round(4/u))) | (nd.binary_dilation(lagos, iterations=max(1, round(4/u))) & ~lagos & terra)
-    tinta = np.maximum(.85*suave(costa.astype(float), 2)*1.25, .5*sombra); im = im*(1-np.clip(tinta, 0, .92))[..., None]+TINTA*np.clip(tinta, 0, .92)[..., None]
-    # desenhos miúdos, em dobro para ficarem lisos
+    costa = ndimage_borda(terra, max(1, round(3.5/u))) | (nd.binary_dilation(lagos, iterations=max(1, round(3.5/u))) & ~lagos & terra)
+    tinta = np.clip(.95*suave(costa.astype(float), 1.8), 0, .9); im = im*(1-tinta)[..., None]+TINTA*tinta[..., None]
+    # --- estradas, construções e árvores, em dobro para ficarem lisas ---
     S = 2; im8 = np.clip(im, 0, 255); g = Image.fromarray(im8.astype('uint8')).resize((w*S, h*S), Image.BICUBIC); dr = ImageDraw.Draw(g); K = S/u; itens = []
-    for pts in getattr(F, 'ESTRADAS', {}).get(nome, []): # estrada: traço claro com beira escura
-        q = np.array(t(pts)); c = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))]); k = np.arange(0, c[-1], 2.5); X, Y = np.interp(k, c, q[:, 0]), np.interp(k, c, q[:, 1])
-        X, Y = nd.gaussian_filter1d(X, 5, mode='nearest')+nd.gaussian_filter1d(r.standard_normal(len(k)), 6)*7, nd.gaussian_filter1d(Y, 5, mode='nearest')+nd.gaussian_filter1d(r.standard_normal(len(k)), 6)*7
-        l_ = [(x*S, y*S) for x, y in zip(X, Y)]; dr.line(l_, fill=(74, 64, 44), width=round(15*K), joint='curve'); dr.line(l_, fill=(196, 183, 143), width=round(9*K), joint='curve')
+    tin = tuple(int(v) for v in TINTA); L = lambda p, e, c=tin: dr.line([(x*K, y*K) for x, y in p], fill=c, width=max(1, round(e*K)), joint='curve')
+    tom = lambda Y, X, f=1: tuple(int(min(255, v*f)) for v in im8[min(h-1, int(Y/u)), min(w-1, int(X/u))])
+    Q = lambda p, c: dr.polygon([(x*K, y*K) for x, y in p], fill=c)
+    def bola(X, Y, m, sy, c): dr.ellipse([(X-m)*K, (Y-m*sy)*K, (X+m)*K, (Y+m*sy)*K], fill=c)
+    def caminho(pts, tremor):
+        q = np.array(t(pts))*u; c = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))]); k = np.arange(0, c[-1], 8); X, Y = np.interp(k, c, q[:, 0]), np.interp(k, c, q[:, 1])
+        tr = lambda: nd.gaussian_filter1d(r.standard_normal(len(k)), 6)*tremor
+        return list(zip(nd.gaussian_filter1d(X, 6, mode='nearest')+tr(), nd.gaussian_filter1d(Y, 6, mode='nearest')+tr()))
+    for pts in getattr(F, 'ESTRADAS', {}).get(nome, []): p = caminho(pts, 26); L(p, 21, (70, 58, 40)); L(p, 15, (171, 157, 124)); L(p, 7, (187, 174, 142))
+    for pts in getattr(F, 'PONTES', {}).get(nome, []):
+        p = caminho(pts, 0); grosso = 34 if pts is F.PONTES[nome][0] else 17 if pts is F.PONTES[nome][1] else 7
+        L(p, grosso+8, (40, 33, 24)); L(p, grosso, (176, 164, 138)); L(p, grosso*.45, (196, 186, 160))
+        for a, b in zip(p[::3], p[1::3]):
+            n_ = np.array([-(b[1]-a[1]), b[0]-a[0]]); n_ = n_/(np.hypot(*n_)+1e-6)*grosso*.5; L([(a[0]-n_[0], a[1]-n_[1]), (a[0]+n_[0], a[1]+n_[1])], 1.4, (92, 80, 60))
     livre = nd.distance_transform_edt(terra & ~lagos)*u
     def espalhar(passo, quando, tipo, tam):
         for yy0 in np.arange(0, h*u, passo*.8):
             for xx0 in np.arange(0, w*u, passo):
                 X, Y = xx0+r.uniform(-.42, .42)*passo, yy0+r.uniform(-.36, .36)*passo; a, b = int(Y/u), int(X/u)
                 if 0 <= a < h and 0 <= b < w and livre[a, b] > tam*.55 and quando(a, b): itens.append((Y, X, tipo, tam*r.uniform(.72, 1.25)))
-    e = lambda *q: np.isin(bio, [tipos.index(k)+1 for k in q]); N, G, P_, V, M = e('neve'), e('grama', 'trigo'), e('pedra'), e('podre', 'vulcao'), e('pantano')
-    espalhar(23, lambda a, b: fechada[a, b], 'copa', 23)
-    espalhar(80, lambda a, b: mata[a, b] > .05 and not fechada[a, b] and not V[a, b] and mm[a, b] > -.2, 'copa', 20)
-    espalhar(92, lambda a, b: rel[a, b] > .5 and mz[a, b] > .9-1.6*rel[a, b], 'pico', 78)
-    espalhar(74, lambda a, b: G[a, b] and mm[a, b] < .5, 'tufo', 13); espalhar(66, lambda a, b: M[a, b] and mm[a, b] < .7, 'junco', 15)
-    espalhar(165, lambda a, b: P_[a, b], 'ruina', 34); espalhar(90, lambda a, b: V[a, b] and mm[a, b] > -.2, 'seca', 27)
-    tin = tuple(int(v) for v in TINTA); L = lambda p, e, c=tin: dr.line([(x*K, y*K) for x, y in p], fill=c, width=max(1, round(e*K)), joint='curve')
-    tom = lambda Y, X, f=1: tuple(int(min(255, v*f)) for v in im8[min(h-1, int(Y/u)), min(w-1, int(X/u))])
-    def bola(X, Y, m, sy, c): dr.ellipse([(X-m)*K, (Y-m*sy)*K, (X+m)*K, (Y+m*sy)*K], fill=c)
-    for Y, X, tipo, m in sorted(itens):
-        if tipo == 'copa':
-            nv = N[min(h-1, int(Y/u)), min(w-1, int(X/u))]; q = r.uniform(.82, 1.15); v = np.array([112, 122, 118] if nv else [70, 78, 54])*q; c = lambda f: tuple(int(k*f) for k in v)
-            if nv: dr.polygon([(x*K, y*K) for x, y in [(X-m*.34, Y), (X, Y-m*1.05), (X+m*.34, Y)]], fill=c(.62)); dr.polygon([(x*K, y*K) for x, y in [(X-m*.34, Y), (X, Y-m*1.05), (X+m*.02, Y)]], fill=c(1.1))
-            else: bola(X+m*.10, Y+m*.10, m*.52, .85, (32, 35, 24)); bola(X, Y, m*.48, .86, c(.80)); bola(X-m*.13, Y-m*.13, m*.28, .85, c(1.18))
-        elif tipo == 'pico': # crista vista de cima: face clara, face escura, sem contorno de triângulo
-            a_ = m*r.uniform(.6, .9); px = X+r.uniform(-.12, .12)*m; pe = [(X-m*.62, Y), (X-m*.3, Y+m*.05), (px+m*.03, Y-m*.02)]; pd_ = [(px+m*.03, Y-m*.02), (X+m*.3, Y+m*.07), (X+m*.66, Y)]
-            esq = [(X-m*.62, Y), (X-m*.38, Y-a_*.36), (X-m*.2, Y-a_*.55), (px, Y-a_)]; dirr = [(px, Y-a_), (X+m*.2, Y-a_*.62), (X+m*.4, Y-a_*.34), (X+m*.66, Y)]; veio = [(px, Y-a_), (px+m*.07, Y-a_*.66), (px-m*.04, Y-a_*.34), (px+m*.03, Y-m*.02)]
-            dr.polygon([(x*K, y*K) for x, y in esq+veio[1:]+pe[::-1][1:]], fill=tom(Y, X, 1.12)); dr.polygon([(x*K, y*K) for x, y in veio[::-1]+dirr[1:]+pd_[::-1][1:]], fill=tom(Y, X, .74))
-            for q in np.linspace(.2, .85, 5): bx, by = px+(X+m*.6-px)*q, Y-a_*(1-q)*.92; L([(bx, by), (bx-m*.05, by+a_*.24*(1.1-q))], 1.2, tom(Y, X, .42))
-            L(dirr[:3], 1.5, tom(Y, X, .35)); L(veio, 1.3, tom(Y, X, .4)); L(esq[1:], 1.2, tom(Y, X, .5))
-        elif tipo == 'tufo': [L([(X+m*q*.4, Y), (X+m*q, Y-m*(1-abs(q)*.5))], 1.1, tom(Y, X, .55)) for q in (-.45, 0, .45)]
-        elif tipo == 'junco': [L([(X+m*q, Y), (X+m*(q+.08), Y-m*k)], 1.2, tom(Y, X, .5)) for q, k in ((-.35, .7), (0, 1.1), (.35, .85))]
-        elif tipo == 'ruina':
-            for q, a_ in ((-.42, .95), (-.05, .6), (.32, 1.15)):
-                c = [(X+m*q, Y), (X+m*q, Y-m*a_), (X+m*(q+.10), Y-m*(a_+.10)), (X+m*(q+.22), Y-m*(a_-.04)), (X+m*(q+.22), Y)]
-                dr.polygon([(x*K, y*K) for x, y in c], fill=tom(Y, X, 1.25)); L(c, 1.3, tom(Y, X, .35)); L([(X+m*(q+.16), Y-m*.1), (X+m*(q+.16), Y-m*(a_-.15))], 2.2, tom(Y, X, .6))
+    e = lambda *q: np.isin(bio, [tipos.index(k)+1 for k in q]); N, P_, V = e('neve'), e('pedra'), e('podre', 'vulcao')
+    espalhar(17, lambda a, b: fechada[a, b], 'copa', 15)
+    espalhar(46, lambda a, b: mata[a, b] > .05 and not fechada[a, b] and not V[a, b] and mm[a, b] > .55 and n2[a, b] > 0, 'moita', 15)
+    espalhar(150, lambda a, b: P_[a, b], 'casa', 26); espalhar(330, lambda a, b: not V[a, b] and not fechada[a, b], 'casa', 17); espalhar(95, lambda a, b: V[a, b] and mm[a, b] > .1, 'seca', 24)
+    for m_, x, y, tam, ang in getattr(F, 'MARCOS', {}).get(nome, []): itens.append((y-y0+(tam*.3 if m_ == 'arvore' else 0), x-x0, (m_, ang), tam))
+    for Y, X, tipo, m in sorted(itens, key=lambda q: q[0]):
+        if type(tipo) is tuple:
+            tipo, ang = tipo; ca, sa = np.cos(np.radians(ang)), np.sin(np.radians(ang)); R_ = lambda l: [(X+(x*ca-y*sa)*m, Y+(x*sa+y*ca)*m) for x, y in l]
+            PED, PEC, PES = (150, 132, 104), (182, 166, 136), (96, 80, 60); ret = lambda x0_, y0_, x1_, y1_: [(x0_, y0_), (x1_, y0_), (x1_, y1_), (x0_, y1_), (x0_, y0_)]
+            if tipo in ('castelo', 'forte'):
+                Q([(x+m*.05, y+m*.07) for x, y in R_(ret(-.36, -.52, .36, .52))], (38, 30, 22)); Q(R_(ret(-.36, -.52, .36, .52)), PED); L(R_(ret(-.36, -.52, .36, .52)), 3); L(R_(ret(-.30, -.46, .30, .46)), 1.6, PES)
+                if tipo == 'castelo':
+                    for a in (ret(-.22, -.36, .06, -.10), ret(-.14, -.02, .22, .18), ret(-.24, .24, .02, .40), ret(.10, -.34, .24, -.16), ret(.08, .26, .24, .40)): Q(R_(a), PEC); L(R_(a), 1.8); L(R_([((a[0][0]+a[1][0])/2, a[0][1]), ((a[0][0]+a[1][0])/2, a[2][1])]), 1.2, PES)
+                for a in ((-.36, -.52), (.36, -.52), (.36, .52), (-.36, .52), (-.36, 0), (.36, 0)): (x, y), = R_([a]); bola(x, y, m*.085, 1, tin); bola(x, y, m*.066, 1, PEC); bola(x, y, m*.03, 1, PES)
+            elif tipo == 'torre': bola(X, Y, m, 1, tin); bola(X, Y, m*.82, 1, PED); bola(X, Y, m*.55, 1, PES); bola(X, Y, m*.32, 1, PEC)
+            elif tipo == 'anfiteatro':
+                for q, c in ((1, tin), (.93, PED), (.72, PES), (.66, PEC), (.42, PES), (.36, PED)): dr.pieslice([(X-m*q)*K, (Y-m*q*.8)*K, (X+m*q)*K, (Y+m*q*.8)*K], -15, 195, fill=c)
+            elif tipo == 'vila':
+                for q in range(9): a, b = r.uniform(-1, 1)*m, r.uniform(-.8, .8)*m; s_ = 11; Q([(X+a-s_, Y+b), (X+a, Y+b-s_*.8), (X+a+s_, Y+b), (X+a+s_, Y+b+s_*.8), (X+a-s_, Y+b+s_*.8)], tin); Q([(X+a-s_*.8, Y+b), (X+a, Y+b-s_*.6), (X+a+s_*.8, Y+b), (X+a+s_*.8, Y+b+s_*.6), (X+a-s_*.8, Y+b+s_*.6)], (128, 88, 62))
+            elif tipo == 'arvore':
+                rn = np.random.default_rng(int(X)); seg = []
+                def galho(ax, ay, an, co, es, n): bx, by = ax+np.cos(an)*co, ay+np.sin(an)*co; seg.append(((ax, ay), (bx, by), es)); [galho(bx, by, an+v+rn.normal(0, .12), co*.76, es*.64, n-1) for v in (-.62, -.05, .55)] if n else None
+                galho(X, Y+m*.75, -np.pi/2, m*.62, m*.17, 5); [L([a, b], es+9, (172, 160, 128)) for a, b, es in seg]; [L([a, b], max(es, 2.6), (42, 37, 27)) for a, b, es in seg]
+        elif tipo == 'copa':
+            nv = N[min(h-1, int(Y/u)), min(w-1, int(X/u))]; v = np.array([98, 108, 106] if nv else [62, 72, 48])*r.uniform(.80, 1.16); c = lambda f: tuple(int(k*f) for k in v)
+            bola(X+m*.12, Y+m*.16, m*.50, 1.15, c(.58)); bola(X, Y, m*.42, 1.25, c(.95)); bola(X-m*.10, Y-m*.20, m*.20, 1.1, c(1.22))
+        elif tipo == 'moita': bola(X+m*.10, Y+m*.12, m*.42, 1.2, tom(Y, X, .55)); bola(X, Y, m*.36, 1.25, tuple(int(a*.45+b*.55) for a, b in zip((62, 66, 42), tom(Y, X, .62))))
+        elif tipo == 'casa': a = r.uniform(-.5, .5); c = [(X+(x*np.cos(a)-y*np.sin(a))*m*.5, Y+(x*np.sin(a)+y*np.cos(a))*m*.5) for x, y in ((-1, -.7), (1, -.7), (1, .7), (-1, .7), (-1, -.7))]; Q(c, tom(Y, X, .88)); L(c, 1.7, tom(Y, X, .42))
         elif tipo == 'seca':
-            for p_ in ([(0, 0), (.03, -.5), (-.04, -1)], [(.02, -.45), (.34, -.85)], [(.02, -.6), (-.32, -.92)], [(.2, -.67), (.22, -.98)]): L([(X+m*x, Y+m*y) for x, y in p_], 1.6, tom(Y, X, .4))
-    im = np.asarray(g.resize((w, h), Image.LANCZOS)).astype(float)
+            for p_ in ([(0, 0), (.03, -.5), (-.04, -1)], [(.02, -.45), (.34, -.85)], [(.02, -.6), (-.32, -.92)], [(.2, -.67), (.22, -.98)]): L([(X+m*x, Y+m*y) for x, y in p_], 1.8, tom(Y, X, .42))
+    im = np.asarray(g.resize((w, h), Image.LANCZOS)).astype(float)*(1+.03*np.random.default_rng(sem+91).standard_normal((h, w)))[..., None] # grão de papel
     # borda
     bx = np.minimum(np.minimum(xx, w-xx), np.minimum(yy, h-yy))*u; k = np.clip(bx/240, 0, 1)[..., None]; im = im*k+MAR*(1-k) # some na cor do mar, sem emenda
     return dict(nome=nome, im=im, terra=terra, idx=idx, nomes=nomes, x0=x0, y0=y0, u=u, w=w, h=h)
@@ -206,14 +229,16 @@ def arvore(c, x, y, R, tronco, copa):
     c['im'] = c['im']*(1-.55*np.clip(halo*2, 0, 1))+rgb(CLARO)*.55*np.clip(halo*2, 0, 1); c['im'] = c['im']*(1-m)+rgb(tronco)*m
 
 saidas = {}
-FUNDO, TINTA_, CLARO = '#2b2c28', '#e9cf7a', '#6b5420'
-TAREFAS = [('superficie', F.SUP, F.SUP_AGUA, F.SUP_ILHAS, F.SUP_CANAL, 3.6, 11, [(4500, 3560, 330), (5670, 1010, 150)]),
+FUNDO, TINTA_, CLARO = '#3f433f', '#d9bd6a', '#6b5420'
+TAREFAS = [('superficie', F.SUP, F.SUP_AGUA, F.SUP_ILHAS, F.SUP_CANAL, 3, 11, [(4500, 3560, 330), (5670, 1010, 150)]),
            ('subterraneo', F.UND, F.UND_AGUA, [], [], 4, 41, []), ('dlc', F.DLC, F.DLC_AGUA, [], [], 2.8, 71, [(2690, 2230, 190)])]
 def fazer(a):
     c = camada(*a[:6], FUNDO, a[6])
     for x, y, R in a[7]: arvore(c, x, y, R, TINTA_, CLARO)
     return c
 from multiprocessing import Pool
+if os.environ.get('SO'): # prova rápida: só algumas regiões, ex. SO='Limgrave,Weeping Peninsula'
+    q = os.environ['SO'].split(','); a = TAREFAS[0]; c = camada(a[0], [z for z in a[1] if z[0] in q], *a[2:6], FUNDO, a[6]); Image.fromarray(np.clip(c['im'], 0, 255).astype('uint8')).save(f'{saida}/prova.png'); print(c['x0'], c['y0'], c['u']); sys.exit()
 with Pool(3) as p: feitas = p.map(fazer, TAREFAS)
 for c in feitas:
     f = f'terreno-{c["nome"]}.webp'; Image.fromarray(np.clip(c['im'], 0, 255).astype('uint8')).save(f'{saida}/{f}', quality=60, method=6)

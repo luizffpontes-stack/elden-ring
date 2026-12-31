@@ -28,7 +28,7 @@ function excluirMeu(id) {
 }
 function descreverPonto(p) {
   const perto = pontos.get(`${p.camada}:${p.x},${p.y}`);
-  return `${CAMADAS[p.camada]}, ${perto ? perto.nome : regiaoEm(p.camada, p.x, p.y) || 'fora das regiões'}`;
+  return `${CAMADAS[p.camada]}, ${perto ? perto.nome : nomeRegiao(regiaoEm(p.camada, p.x, p.y) || 'fora das regiões')}`;
 }
 function desenharMeus() {
   const t = $('tela-meus');
