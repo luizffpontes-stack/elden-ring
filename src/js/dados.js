@@ -3,7 +3,7 @@ const CAT_MEUS = '__meus';
 const SEM_REGIAO = 'Sem região';
 const nomeCategoria = c => c === CAT_MEUS ? 'Meus itens' : BASE.categorias[c];
 
-// --- terreno pintado em pergaminho (imagem própria, embutida no arquivo) ---
+// --- terreno pintado (imagem própria, embutida no arquivo) ---
 function carregarTerreno(t) {
   const img = new Image(), o = { ...t, url: null, img, pronto: false };
   img.onload = () => { o.pronto = true; terreno.chave = ''; redesenhar(); };
@@ -114,5 +114,6 @@ function marcar(id, sim, semTorrada) {
   if (sim) marcas.add(id); else marcas.delete(id);
   salvarMarcas();
   marcaMudou(id);
+  if (sim) cravar(porId.get(id));
   if (!semTorrada) torrada(`${sim ? 'Marcado' : 'Desmarcado'}: ${porId.get(id).nome}`, () => { if (porId.has(id)) marcar(id, !sim, true); listaMudou(); });
 }

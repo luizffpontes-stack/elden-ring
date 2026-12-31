@@ -18,7 +18,7 @@ function ladrilho(tipo) {
   if (ladrilhos[tipo]) return ladrilhos[tipo];
   const t = document.createElement('canvas'); t.width = t.height = LADRILHO;
   const c = t.getContext('2d'), r = sorteio(tipo.length * 977 + tipo.charCodeAt(0) * 31 + tipo.charCodeAt(1));
-  c.strokeStyle = '#38271a'; c.lineWidth = 1.9; c.lineCap = c.lineJoin = 'round';
+  c.strokeStyle = tipo === 'mar' ? '#a39d85' : '#1d1812'; c.lineWidth = 1.9; c.lineCap = c.lineJoin = 'round';
   if (tipo === 'pedra') { // alvenaria: fiadas que fecham no fim do ladrilho
     const H = LADRILHO / 14;
     for (let l = 0; l < 14; l++) {
@@ -48,7 +48,7 @@ function texturizar(g, cam, s, W, H) {
   const x0 = vista.x - W / 2 / s, y0 = vista.y - H / 2 / s, usar = (tipo, f) => {
     const p = g.createPattern(ladrilho(tipo), 'repeat'); p.setTransform(new DOMMatrix().scale(LADO_MUNDO / LADRILHO)); g.fillStyle = p; g.globalAlpha = f; };
   for (const r of cam.regioes) if (r.bioma && (r.bioma === 'pedra' || TRACOS[r.bioma])) { usar(r.bioma, forca * (r.bioma === 'neve' ? .75 : 1)); g.fill(r.path, 'evenodd'); }
-  usar('mar', forca * .6);
+  usar('mar', forca * .7);
   const mar = new Path2D(); mar.rect(x0, y0, W / s, H / s); mar.addPath(cam.contorno); g.fill(mar, 'evenodd');
   g.globalAlpha = 1;
 }

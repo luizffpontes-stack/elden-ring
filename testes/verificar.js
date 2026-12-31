@@ -70,7 +70,8 @@ const servir = () => new Promise(r => { srv = http.createServer((q, s) => { cons
     await tocar(g.x, g.y); await p.waitForTimeout(150);
     t('tocar no pino abre a lista do ponto', await p.isVisible('#topo-ponto'), await p.textContent('#titulo-ponto'));
     await p.screenshot({ path: `${caps}/${tela}-3-ponto.png` });
-    await item(mohg).locator('input').click();
+    // com um item só no filtro o toque no pino já marca; com vários, marca-se na lista do lugar
+    if (!(await item(mohg).locator('input').isChecked())) await item(mohg).locator('input').click();
     await p.click('#b-voltar');
     t('marcar pelo pino muda a lista', await item(mohg).locator('input').isChecked());
     // alvo de toque: 20 px fora do centro ainda acerta

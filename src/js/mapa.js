@@ -104,7 +104,7 @@ function calcularGrupos() {
       g.icone = cats.length === 1 ? cats[0] : gr.size === 1 ? ICONE_GRUPO[[...gr][0]] : 'misto';
     }
     const dig = String(g.pend).length;
-    g.r = g.estado === 'concluido' ? 7 : g.varios ? 9 + dig * 2 : 12;
+    g.r = g.estado === 'concluido' ? 10 : g.varios ? 9 + dig * 2 : 12;
   }
   const peso = { concluido: 0, parcial: 1, pendente: 2 };
   grupos.sort((a, b) => (a.solo ? 1 : 0) - (b.solo ? 1 : 0) || peso[a.estado] - peso[b.estado] || a.r - b.r);
@@ -132,23 +132,35 @@ function selinho(c, x, y, texto) {
   const w = Math.max(15, c.measureText(texto).width + 8); c.beginPath(); c.roundRect(x - w / 2, y - 7.5, w, 15, 7.5);
   c.fillStyle = TINTA; c.fill(); c.strokeStyle = OURO; c.lineWidth = 1.2; c.stroke(); c.fillStyle = OURO; c.fillText(texto, x, y + .5);
 }
+// Marcador de "já peguei": alfinete verde com visto, a ponta no lugar.
+const VERDE = '#2c6e3f';
+function marcador(c, x, y, r) {
+  const cy = y - r * 1.75, a = .62;
+  c.lineJoin = 'round'; c.beginPath(); c.arc(x, cy, r, Math.PI / 2 + a, Math.PI / 2 - a); c.lineTo(x, y); c.closePath();
+  c.strokeStyle = TINTA; c.lineWidth = 5.5; c.stroke(); c.strokeStyle = '#fff7dc'; c.lineWidth = 2.6; c.stroke(); c.fillStyle = VERDE; c.fill();
+  c.beginPath(); c.moveTo(x - r * .45, cy + r * .02); c.lineTo(x - r * .1, cy + r * .38); c.lineTo(x + r * .5, cy - r * .36); c.lineCap = 'round'; c.strokeStyle = '#fff'; c.lineWidth = r * .26; c.stroke(); c.lineCap = 'butt';
+}
+let queda = null; // { chave, t0 }: o marcador que acabou de ser posto cai no lugar
+function cravar(item) {
+  if (!item || !item.temPino || !vista) return;
+  queda = { chave: item.chavePonto, t0: performance.now() };
+  if (abaAtual === 'lista' && !pontoAberto && A > 40) { // marcou pela lista com o mapa à vista: leva o mapa até lá
+    if (prefs.camada !== item.camada) trocarCamada(item.camada);
+    destaque = item.chavePonto;
+    const [x, y] = paraTela(item.x, item.y);
+    if (vista.s < .3 || x < 40 || y < 100 || x > L - 80 || y > A - 40) irPara({ x: item.x, y: item.y, s: Math.max(vista.s, .4) });
+  }
+  redesenhar();
+}
 function desenharPino(c, x, y, g) {
   c.lineJoin = 'round';
   const tracejado = g.forma === 'aproximado' ? [4, 3] : [];
-  if (g.estado === 'concluido') {
-    forma(c, x, y, g.r);
-    c.strokeStyle = TINTA; c.lineWidth = 4.5; c.globalAlpha = .55; c.stroke();
-    c.strokeStyle = '#fff'; c.lineWidth = 1.8; c.globalAlpha = .9; c.setLineDash(tracejado); c.stroke(); c.setLineDash([]);
-    c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x - .8, y + 2.4); c.lineTo(x + 3.2, y - 2.6);
-    c.strokeStyle = TINTA; c.lineWidth = 4; c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 1.8; c.stroke();
-    c.globalAlpha = 1;
-    return;
-  }
+  if (g.estado === 'concluido') { marcador(c, x, y, 10); if (g.total > 1) selinho(c, x + 11, y - 27, String(g.total)); return; }
   if (g.varios) { forma(c, x, y, g.r + 3); c.fillStyle = TINTA; c.fill(); c.strokeStyle = OURO; c.lineWidth = 1.5; c.stroke(); }
-  if (g.estado === 'parcial') { // anel em volta: a parte branca é o que já foi pego
+  if (g.estado === 'parcial') { // anel em volta: a parte verde é o que já foi pego
     const r = g.r + (g.varios ? 6 : 4.5), feito = (g.total - g.pend) / g.total;
     forma(c, x, y, r); c.strokeStyle = TINTA; c.lineWidth = 6; c.stroke();
-    c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.08, feito)); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
+    c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.08, feito)); c.strokeStyle = '#7fd894'; c.lineWidth = 3; c.stroke();
   }
   if (g.forma === 'exato') {
     const a = g.r + (g.estado === 'parcial' ? 6 : 0), b = a + 5; c.beginPath();
@@ -160,11 +172,12 @@ function desenharPino(c, x, y, g) {
   c.fillStyle = TINTA;
   if (g.varios) { c.font = '700 12.5px Roboto, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(g.pend, x, y + .5); return; }
   iconeNoMapa(c, g.icone, x, y, 16);
+  if (g.estado === 'parcial') marcador(c, x - g.r * .95, y - g.r * .35, 6);
   if (g.pend > 1) selinho(c, x + g.r * .85, y - g.r * .85, String(g.pend));
 }
 function textoComHalo(t, x, y) {
-  const esc = temaEscuro(), cor = esc ? '#fbf0d0' : '#2a1a0f';
-  ctx.lineJoin = 'round'; ctx.strokeStyle = esc ? 'rgba(34,22,13,.92)' : 'rgba(248,238,210,.92)'; ctx.lineWidth = 4.5; ctx.strokeText(t, x, y);
+  const cor = '#fbf0d0';
+  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(24,20,14,.9)'; ctx.lineWidth = 4; ctx.strokeText(t, x, y);
   ctx.fillStyle = cor; ctx.fillText(t, x, y);
 }
 // nome comprido vira duas linhas quando o mapa está pequeno
@@ -182,21 +195,21 @@ function pintarTerreno() {
   if (terreno.c.width !== Math.round(W * DPR) || terreno.c.height !== Math.round(H * DPR)) { terreno.c.width = Math.round(W * DPR); terreno.c.height = Math.round(H * DPR); }
   terreno.v = { ...vista }; terreno.nitido = true;
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  g.fillStyle = '#bda67a'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#2b2c28'; g.fillRect(0, 0, W, H);
   g.setTransform(DPR * s, 0, 0, DPR * s, DPR * (W / 2 - vista.x * s), DPR * (H / 2 - vista.y * s));
   g.lineJoin = 'round'; g.imageSmoothingQuality = 'high';
   const t = cam.terreno;
   if (t && t.pronto) g.drawImage(t.img, t.x, t.y, t.largura, t.altura);
-  else { g.fillStyle = '#e9d9b2'; g.fill(cam.contorno); }
+  else { g.fillStyle = '#83855f'; g.fill(cam.contorno); }
   texturizar(g, cam, s, W, H);
-  g.strokeStyle = 'rgba(56,39,26,.75)'; g.lineWidth = 1.3 / s; g.stroke(cam.contorno);
+  g.strokeStyle = 'rgba(22,18,12,.8)'; g.lineWidth = 1.3 / s; g.stroke(cam.contorno);
   // divisa entre regiões: tracejado de carta antiga
-  g.setLineDash([7 / s, 5 / s]); g.strokeStyle = 'rgba(246,235,203,.8)'; g.lineWidth = 4.5 / s; g.stroke(cam.divisas);
-  g.strokeStyle = 'rgba(96,34,20,.95)'; g.lineWidth = 1.8 / s; g.stroke(cam.divisas); g.setLineDash([]);
+  g.setLineDash([7 / s, 5 / s]); g.strokeStyle = 'rgba(24,20,14,.55)'; g.lineWidth = 3.4 / s; g.stroke(cam.divisas);
+  g.strokeStyle = 'rgba(240,226,184,.8)'; g.lineWidth = 1.3 / s; g.stroke(cam.divisas); g.setLineDash([]);
   if (temaEscuro()) { // o mar escurece bem mais que a terra, senão os dois se confundem
     g.globalCompositeOperation = 'multiply';
     const mar = new Path2D(); mar.rect(vista.x - W / s, vista.y - H / s, 2 * W / s, 2 * H / s); mar.addPath(cam.contorno);
-    g.fillStyle = '#5e5348'; g.fill(mar, 'evenodd'); g.fillStyle = '#b9aa92'; g.fill(cam.contorno, 'evenodd');
+    g.fillStyle = '#b4b0a8'; g.fill(mar, 'evenodd'); g.fillStyle = '#d0cabd'; g.fill(cam.contorno, 'evenodd');
     g.globalCompositeOperation = 'source-over';
   }
 }
@@ -248,7 +261,12 @@ function quadro(agora) {
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.stroke();
     }
     desenharPino(ctx, x, y, g);
-    const m = g.r + (g.solo ? 16 : 3); caixasPinos.push([x - m, y - m, x + m, y + m]);
+    if (queda && g.pontos.some(p => p.chave === queda.chave)) {
+      const t = (agora - queda.t0) / 520;
+      if (t >= 1 || poucoMovimento.matches) queda = null;
+      else { const k = 1 - Math.max(0, t), alto = Math.abs(Math.cos((1 - k) * Math.PI * 1.5)) * k * 70; marcador(ctx, x, y - alto, 13); redesenhar(); }
+    }
+    const m = g.r + (g.solo ? 16 : 3), alto = g.estado === 'concluido' ? 20 : 0; caixasPinos.push([x - m, y - m - alto, x + m, y + m]);
   }
 
   // rótulos de região: sempre por cima, desviando uns dos outros e, se der, dos pinos
@@ -335,7 +353,10 @@ function abrirGrupo(g) {
     const s = Math.min((L - 110) / Math.max(lx, 1), (A - 130) / Math.max(ly, 1), ESCALA_MAX);
     if (vista.s < ESCALA_MAX * .95) { irPara({ x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2, s: Math.max(s, vista.s * 1.7) }); return; }
   }
+  // um só item no que está à vista: o toque já crava o marcador; tirar continua pedindo um toque na lista
+  const l = g.pontos.flatMap(p => p.itens), vis = l.filter(i => passaFiltros(i, true)), alvo = vis.length ? vis : l;
   abrirPontos(g.pontos);
+  if (alvo.length === 1 && !marcas.has(alvo[0].id)) marcar(alvo[0].id, true);
 }
 
 // --- toque, mouse e teclado ---
@@ -383,7 +404,7 @@ tela.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e
 function pinoEm(px, py) {
   let melhor = null, d = Infinity;
   for (const g of grupos) {
-    const [x, y] = paraTela(g.x, g.y), q = Math.hypot(x - px, y - py);
+    const [x, y] = paraTela(g.x, g.y), q = Math.min(Math.hypot(x - px, y - py), g.estado === 'concluido' ? Math.hypot(x - px, y - 17 - py) : Infinity);
     if (q <= Math.max(22, g.r + 6) && q < d) { d = q; melhor = g; } // alvo de 44 px ou mais
   }
   return melhor;
@@ -442,15 +463,15 @@ function medir() {
 new ResizeObserver(medir).observe($('area-mapa'));
 
 $('b-legenda').onclick = () => {
-  const amostra = g => { const c = el('canvas', { width: 156, height: 132, 'aria-hidden': 'true' }), x = c.getContext('2d'); x.scale(3, 3); desenharPino(x, 26, 23, { varios: false, r: 12, icone: 'chefe', estado: 'pendente', pend: 1, total: 1, ...g }); return c; };
+  const amostra = g => { const c = el('canvas', { width: 156, height: 132, 'aria-hidden': 'true' }), x = c.getContext('2d'); x.scale(3, 3); desenharPino(x, 26, g.estado === 'concluido' ? 34 : 23, { varios: false, r: 12, icone: 'chefe', estado: 'pendente', pend: 1, total: 1, ...g }); return c; };
   const linha = (g, t) => el('li', {}, amostra(g), el('span', {}, t));
   dialogo('Legenda do mapa', [el('ul', { class: 'legenda' },
     linha({ forma: 'exato' }, 'Com mira: está exatamente neste ponto.'),
     linha({ forma: 'perto' }, 'Borda lisa: fica perto daqui. O pino marca a graça ou masmorra mais próxima.'),
     linha({ forma: 'aproximado' }, 'Borda tracejada: local aproximado, confira em “Como pegar”.'),
     linha({ forma: 'perto', icone: 'espada', pend: 3, total: 3 }, 'Número no canto: quantos faltam neste lugar.'),
-    linha({ forma: 'perto', icone: 'espada', estado: 'parcial', pend: 2, total: 5 }, 'Anel branco: parte já foi pega.'),
-    linha({ forma: 'exato', estado: 'concluido', pend: 0, r: 7 }, 'Vazado com visto: tudo pego.'),
+    linha({ forma: 'perto', icone: 'espada', estado: 'parcial', pend: 2, total: 5 }, 'Anel verde: parte já foi pega.'),
+    linha({ forma: 'exato', estado: 'concluido', pend: 0, r: 10 }, 'Marcador verde: já peguei. Aparece quando você toca no pino ou marca na lista.'),
     linha({ forma: 'grupo', varios: true, pend: 24, total: 24, r: 13 }, 'Só número: vários lugares juntos. Toque para aproximar.')),
     el('h3', { 'aria-level': 3 }, 'Ícones'),
     el('ul', { class: 'legenda-icones' }, [...ordemCategoria, 'misto'].map(c => el('li', {}, desenho(c), c === 'misto' ? 'Tipos diferentes juntos' : nomeCategoria(c))))],

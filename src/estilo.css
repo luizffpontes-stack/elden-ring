@@ -183,7 +183,7 @@ dialog h3 { font: 700 18px/1.2 var(--titulo); margin: 12px 0 8px; }
 .legenda-icones { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; font-size: 15px; line-height: 1.15; }
 .legenda-icones li { display: flex; align-items: center; gap: 8px; }
 .legenda li { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; }
-.legenda canvas { width: 52px; height: 44px; background: #d9c393; border-radius: 8px; }
+.legenda canvas { width: 52px; height: 44px; background: #83855f; border-radius: 8px; }
 
 @media (min-width: 900px) {
   #app { display: grid; grid-template: "mapa abas" auto "mapa painel" minmax(0, 1fr) / minmax(0, 1fr) 430px; }

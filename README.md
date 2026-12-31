@@ -11,7 +11,7 @@ App pessoal, em um único `dist/index.html`. Sem dependências em tempo de execu
 Precisa de Python com numpy, scipy, pillow e scikit-image, e dos clones de CreateDDy/EldenRing_MapInteractive e Gobluebro/Elden-Ring-Checklist (ambos MIT).
 
 1. `ferramentas/ler_gobluebro.py` lê as listas como texto; `ferramentas/juntar_pontos.py` junta as coordenadas.
-2. `ferramentas/pintar_mapa.py <pontos.json> <pasta>` pinta o mapa em pergaminho a partir de `formas.py` (costas desenhadas à mão).
+2. `ferramentas/pintar_mapa.py <pontos.json> <pasta>` pinta o mapa (relevo, matas, estradas e mar) a partir de `formas.py` (costas desenhadas à mão).
 3. `ferramentas/montar_base.py <clone CreateDDy> <gobluebro.json> <pasta> dados <gamechecklists.json>` monta a base. O último arquivo sai de `ferramentas/ler_gamechecklists.py`, que lê páginas salvas de game-checklists.com e guarda só nome, região, graça mais próxima e o aviso de perdível.
 
 Não mude os `id` depois de começar a marcar: as marcações dependem deles.
@@ -36,3 +36,5 @@ Nunca publique `testes/dist/`: os itens dela são inventados para teste.
 Como página do Claude, o progresso fica na conta da pessoa (`src/js/nuvem.js`). `node testes/nuvem.js` testa isso com um banco falso.
 
 `node testes/filtros.js` confere cada categoria do filtro contra `dados/itens.json`.
+
+`node testes/marcador.js` confere que tocar no pino ou marcar na lista põe o marcador no mapa.
